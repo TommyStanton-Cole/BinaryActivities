@@ -82,12 +82,8 @@
     <div id="graphBox"><div id="scroller"><canvas id="graph"></canvas><div id="playLine" hidden></div></div><div id="levels"></div></div>
     <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
     <div class="slider">
-        <label for="zoom">Time shown: <b id="zoomText"></b></label>
-        <input type="range" id="zoom" min="2" max="1200" value="1200">
-    </div>
-    <div class="slider">
-        <label for="start">Move along the sound: <b id="startText"></b></label>
-        <input type="range" id="start" min="0" max="1000" value="20">
+        <label for="zoom">Zoom: <b id="zoomText"></b></label>
+        <input type="range" id="zoom" min="0" max="100" step="any">
     </div>
 
     <div class="sizes" id="sizes"></div>
@@ -138,6 +134,11 @@ function load(sound) {
     return Float32Array.from(new Int16Array(bytes.buffer), v => v / 32767);
 }
 
+// Zoom slider: 0 fits the whole sound on screen, 100 is 20 screens wide
+const screens = () => 20 ** (+$('zoom').value / 100);
+// The usual width is 5 screens for the game beep and 2 for the others
+const resetZoom = () => $('zoom').value = Math.log(name === 'beep' ? 5 : 2) / Math.log(20) * 100;
+
 const rate = () => RATES[+$('rate').value];
 const depth = () => +$('depth').value;
 // Round a value between -1 and 1 to the nearest level the bit depth allows
@@ -166,7 +167,6 @@ function play(data) {
     playing.connect(gain).connect(context.destination);
     const begin = context.currentTime + 0.05;
     playing.start(begin);
-    if ($('zoom').value !== $('zoom').max) draw(); // show the whole sound while it plays
     movePlayLine(begin);
 }
 
@@ -197,7 +197,6 @@ function movePlayLine(begin) {
 // After a sound finishes, whisk the graph and play line back to the start
 function rewind() {
     playing = null;
-    if ($('zoom').value !== $('zoom').max) { $('playLine').hidden = true; draw(); $('scroller').scrollLeft = 0; return; }
     setPlayLine(0);
     const from = $('scroller').scrollLeft, began = performance.now();
     const step = now => {
@@ -210,22 +209,18 @@ function rewind() {
 
 function draw() {
     const canvas = $('graph');
-    const wide = name === 'beep' && (playing || $('zoom').value === $('zoom').max);
-    canvas.style.width = wide ? '500%' : '200%'; // a long, scrolling graph so the samples are easier to see
+    // the graph is this many screens wide (capped, as browsers limit canvas size)
+    canvas.style.width = `${Math.min(screens() * $('scroller').clientWidth, 30000)}px`;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, 32000 / w); // browsers limit how wide a canvas can be
     canvas.width = w * ratio; canvas.height = h * ratio;
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
 
-    const duration = original.length / HI, whole = playing || $('zoom').value === $('zoom').max;
-    const seconds = whole ? duration : +$('zoom').value / 1000;
-    const from = whole ? 0 : +$('start').value / 1000 * (duration - seconds);
-    const left = margin();
-    const x = t => left + (t - from) / seconds * (w - left - 10);
+    const duration = original.length / HI, left = margin();
+    const x = t => left + t / duration * (w - left - 10);
     const y = v => h / 2 - v * (h / 2 - 15);
 
-    // one line per level, while there are few enough to see
     // a line and binary name for every level, up to 5 bits; above that there are too many
     $('levels').innerHTML = '';
     $('levels').hidden = depth() > 5;
@@ -247,7 +242,7 @@ function draw() {
         if (perPixel <= 2) {
             for (let n = first; n < last; n++) {
                 ctx.lineTo(x(n / perSecond), y(value(n)));
-                if (stepped) ctx.lineTo(x(Math.min((n + 1) / perSecond, from + seconds)), y(value(n)));
+                if (stepped) ctx.lineTo(x(Math.min((n + 1) / perSecond, duration)), y(value(n)));
             }
         } else {
             for (let n = first; n < last;) {
@@ -265,10 +260,10 @@ function draw() {
     };
 
     ctx.strokeStyle = '#aaa'; ctx.lineWidth = 1.2;
-    trace(Math.ceil(from * HI), Math.min(original.length, Math.ceil((from + seconds) * HI)), HI, i => original[i]);
+    trace(0, original.length, HI, i => original[i]);
 
-    const first = Math.ceil(from * rate());
-    const last = Math.min(Math.round(duration * rate()), Math.ceil((from + seconds) * rate()));
+    const first = 0;
+    const last = Math.round(duration * rate());
     const count = last - first;
     ctx.strokeStyle = '#1faa1f'; ctx.fillStyle = '#146314'; ctx.lineWidth = 2.2;
     trace(first, last, rate(), n => height(sample(n)), true);
@@ -279,15 +274,8 @@ function draw() {
             ctx.fill();
         }
     }
-    $('zoomText').textContent = `${whole ? 'whole sound, ' : ''}${fmt(Math.round(seconds * 1000))} milliseconds (${fmt(count)} samples)`;
-    $('startText').textContent = `${from.toFixed(2)} s`;
+    $('zoomText').textContent = `${screens().toFixed(1)}×`;
     listSamples(first, last);
-}
-
-function showWholeSound() {
-    const length = Math.round(original.length / HI * 1000);
-    $('zoom').max = length; // raise the limit first, or the value gets capped at the old one
-    $('zoom').value = length;
 }
 
 // Every sample on the graph, written out. Waits for the sliders to settle,
@@ -329,16 +317,22 @@ $('choices').addEventListener('click', e => {
     $('scroller').scrollLeft = 0;
     [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
     original = load(name);
-    showWholeSound();
+    resetZoom();
     update();
 });
 ['rate', 'depth'].forEach(id => $(id).addEventListener('input', update));
-['zoom', 'start'].forEach(id => $(id).addEventListener('input', () => { stop(); draw(); }));
+$('zoom').addEventListener('input', () => {
+    stop();
+    // keep the same part of the sound in the middle of the screen while zooming
+    const box = $('scroller'), middle = (box.scrollLeft + box.clientWidth / 2) / $('graph').clientWidth;
+    draw();
+    box.scrollLeft = middle * $('graph').clientWidth - box.clientWidth / 2;
+});
 window.addEventListener('resize', draw);
 $('play').addEventListener('click', () => play(sampled()));
 $('playOriginal').addEventListener('click', () => play(original));
 original = load(name);
-showWholeSound();
+resetZoom();
 update();
 </script>
 <script src="background.js" defer></script>
