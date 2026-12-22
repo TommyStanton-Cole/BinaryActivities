@@ -1,14 +1,71 @@
 // "Share results": counts how a game is going and makes a picture of it for pasting into slides.
 // Nothing is stored or sent anywhere. The name is only drawn onto the picture.
 const Stats = (() => {
-    const s = { right: 0, wrong: 0, streak: 0, best: 0, hints: 0, skips: 0, quizzes: 0, quizFirst: 0 };
+    const s = { right: 0, wrong: 0, streak: 0, best: 0, hints: 0, skips: 0, quizzes: 0, quizFirst: 0, score: 0 };
+    let helped = false; // a hint or a wrong go on the current question
+
+    // ---- Awards and pop-ups ----
+    const AWARDS = [[50, '🥉', 'Bronze'], [100, '🥈', 'Silver'], [200, '🥇', 'Gold'], [300, '💎', 'Platinum'],
+        [400, '🤖', 'Cyborg'], [500, '🧙', 'Binary Wizard'], [750, '🦄', 'Mythical Byte'], [1000, '🌌', 'Ruler of the Motherboard']];
+    let reached = -1; // the highest award so far
+
+    function popup(title, line, colour) {
+        let stack = document.getElementById('popups');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'popups';
+            stack.setAttribute('role', 'status');
+            stack.style.cssText = 'position:fixed;top:14px;left:0;right:0;z-index:50;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;font-family:Arial,sans-serif';
+            document.body.append(stack);
+        }
+        const box = document.createElement('div');
+        box.className = 'popup';
+        box.style.cssText = `background:${colour};color:white;border:3px solid white;border-radius:14px;padding:12px 26px;max-width:88vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.4)`;
+        box.innerHTML = `<div style="font-size:26px;font-weight:bold">${title}</div><div style="font-size:17px">${line}</div>`;
+        stack.append(box);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            box.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1 }, { transform: 'scale(1)' }], 350);
+        }
+        setTimeout(() => box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => box.remove()), 2600);
+    }
+
+    // a page can ask for bigger targets (turtle shapes are worth more)
+    const scale = () => window.awardScale || 1;
+
+    function level(score) {
+        let now = reached;
+        while (now + 1 < AWARDS.length && score >= AWARDS[now + 1][0] * scale()) now++;
+        if (now === reached) return;
+        reached = now;
+        const [, icon, name] = AWARDS[now], after = AWARDS[now + 1];
+        popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0] * scale()} points` : 'Well done! You have reached the very top!', '#6f42c1');
+    }
+
+    // returns true when this streak earns a bonus
+    function streak(count, bonus) {
+        const fifth = count % 5 === 0;
+        if (count === 3) popup('🔥 3 in a row!', 'You are on a roll', '#c75000');
+        else if (count && fifth) popup(`⚡ ${count} in a row!`, bonus ? `Streak bonus +${bonus} points` : 'Brilliant streak', '#c75000');
+        return fifth;
+    }
 
     const api = {
-        right() { s.right++; s.best = Math.max(s.best, ++s.streak); },
-        wrong() { s.wrong++; s.streak = 0; },
-        hint() { s.hints++; },
-        skip() { s.skips++; s.streak = 0; },
-        quiz(firstTime) { s.quizzes++; if (firstTime) s.quizFirst++; }
+        // 10 points on your own, 5 with help, and 5 extra for every fifth in a row. Returns the new score.
+        right() {
+            s.right++;
+            s.score += helped ? 5 : 10;
+            s.streak = helped ? 0 : s.streak + 1;
+            s.best = Math.max(s.best, s.streak);
+            if (s.streak && streak(s.streak, 5)) s.score += 5;
+            helped = false;
+            level(s.score);
+            return s.score;
+        },
+        wrong() { s.wrong++; s.streak = 0; helped = true; },
+        hint() { s.hints++; helped = true; },
+        skip() { s.skips++; s.streak = 0; helped = false; },
+        quiz(firstTime) { s.quizzes++; if (firstTime) s.quizFirst++; },
+        level, streak
     };
 
     const text = id => (document.getElementById(id)?.textContent || '').replace(/^[^:]*:\s*/, '');
@@ -33,7 +90,8 @@ const Stats = (() => {
         c.fillStyle = '#FFFDD0'; c.fillRect(60, 190, 360, 420);
         c.strokeStyle = 'black'; c.lineWidth = 4; c.strokeRect(60, 190, 360, 420);
         write('SCORE', 240, 295, 40);
-        write(score, 240, 480, 150, '#1e7b1e', 'bold', 320);
+        write(score, 240, 460, 150, '#1e7b1e', 'bold', 320);
+        if (reached >= 0) write(`${AWARDS[reached][1]} ${AWARDS[reached][2]}`, 240, 560, 34, '#6f42c1', 'bold', 330);
 
         const tries = s.right + s.wrong;
         // a page can bring its own rows (the turtle page does)

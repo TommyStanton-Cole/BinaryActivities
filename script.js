@@ -69,8 +69,7 @@ function submitAnswer() {
     const studentValue = parseInt(studentAnswer, 2);
 
     if (studentValue === correctAnswer) {
-        score++;
-        Stats.right();
+        score = Stats.right();
         document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Well done!";
         correctSound.currentTime = 0;
@@ -78,9 +77,7 @@ function submitAnswer() {
         flashGreen();
         generateProblem();
     } else {
-        score--;
         Stats.wrong();
-        document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Incorrect!";
         incorrectSound.currentTime = 0;
         incorrectSound.play();

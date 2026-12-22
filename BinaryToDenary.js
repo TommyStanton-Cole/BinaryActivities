@@ -61,8 +61,7 @@ function submitAnswer() {
     const studentAnswer = parseInt(document.getElementById("denaryAnswer").value, 10);
 
     if (studentAnswer === correctDenary) {
-        score++;
-        Stats.right();
+        score = Stats.right();
         document.getElementById("score").innerText = `Score: ${score}`;
         correctSound.currentTime = 0;
         correctSound.play();

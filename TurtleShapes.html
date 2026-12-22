@@ -268,6 +268,8 @@ function newShape() {
 }
 
 const showScore = () => $('score').textContent = `Score: ${banked + best}`;
+window.awardScale = 4; // a shape can earn 100, so awards need more points
+let inARow = 0; // shapes matched one after another
 
 // ---- How close is it? ----------------------------------------------------
 function samples(lines) {
@@ -387,10 +389,11 @@ $('code').addEventListener('submit', e => {
     const finish = () => {
         if (points > best) {
             tally.total += points - best;
-            if (points >= 90 && best < 90) tally.matched++;
+            if (points >= 90 && best < 90) { tally.matched++; Stats.streak(++inARow); }
             if (points === 100) tally.perfect++;
             best = points;
             showScore();
+            Stats.level(banked + best);
         }
         $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
             : `${points}% match. ${points >= 90 ? 'Excellent!' : points >= 60 ? 'Close! Check your numbers.' : 'Keep trying.'} Best for this shape: ${best}`;
@@ -416,6 +419,7 @@ $('code').addEventListener('submit', e => {
 });
 
 function moveOn() {
+    if (best < 90) inARow = 0;
     banked += best;
     tried = false;
     newShape();

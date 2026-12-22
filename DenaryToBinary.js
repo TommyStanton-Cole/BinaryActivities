@@ -101,13 +101,7 @@ function submitAnswer() {
     const submitButton = document.getElementById("submitButton");
 
     if (studentAnswer === correctBinary) {
-        score++;
-        Stats.right();
-        // Bonus points only if there was no hint and no red boxes
-        if (hintActive === false && shownMistakes === false) {
-          score++;
-          score++;
-        }
+        score = Stats.right();
         document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Well done!";
         correctSound.currentTime = 0;
@@ -116,10 +110,8 @@ function submitAnswer() {
         generateProblem();
         submitButton.disabled = false; // Re-enable submit button
     } else {
-        score--;
         Stats.wrong();
         shownMistakes = true;
-        document.getElementById("score").innerText = `Score: ${score}`;
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         setTimeout(() => highlightMistakes(studentAnswer), 0);

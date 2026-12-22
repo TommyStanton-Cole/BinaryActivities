@@ -95,8 +95,8 @@ $('form').addEventListener('submit', e => {
     $('binary').className = binaryOk ? 'right' : 'wrong';
     $('denary').className = denaryOk ? 'right' : 'wrong';
     if (binaryOk && denaryOk) {
-        $('score').textContent = `Score: ${++score}`;
-        Stats.right();
+        score = Stats.right();
+        $('score').textContent = `Score: ${score}`;
         $('feedback').textContent = `Correct! ${hex()} = ${number.toString(2).padStart(8, '0')} = ${number}`;
         play(correctSound); flash('rgba(0,255,0,0.4)');
         next();
