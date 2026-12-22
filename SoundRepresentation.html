@@ -142,7 +142,7 @@ const rate = () => RATES[+$('rate').value];
 const depth = () => +$('depth').value;
 // Round a value between -1 and 1 to the nearest level the bit depth allows
 const level = v => Math.round((Math.max(-1, Math.min(1, v)) + 1) / 2 * (2 ** depth() - 1));
-const margin = () => Math.ceil(depth() * 7.3) + 14; // room for the binary level names
+const margin = () => depth() <= 5 ? Math.ceil(depth() * 7.3) + 14 : 10; // room for the level names, if shown
 const height = n => n / (2 ** depth() - 1) * 2 - 1;
 const sample = n => level(original[Math.floor(n * HI / rate())]);
 const fmt = n => n.toLocaleString('en-GB', { maximumFractionDigits: 2 });
@@ -226,17 +226,19 @@ function draw() {
     const y = v => h / 2 - v * (h / 2 - 15);
 
     // one line per level, while there are few enough to see
-    // Level names: every level up to 5 bits, then 32 evenly spaced ones so they stay readable
-    const levels = 2 ** depth(), shown = Math.min(levels, 32);
-    let names = '';
-    ctx.fillStyle = '#ddd';
-    for (let k = 0; k < shown; k++) {
-        const n = Math.round(k * (levels - 1) / (shown - 1));
-        ctx.fillRect(left, y(height(n)), w - left, 1);
-        names += `<span style="top:${y(height(n))}px">${n.toString(2).padStart(depth(), '0')}</span>`;
+    // a line and binary name for every level, up to 5 bits; above that there are too many
+    $('levels').innerHTML = '';
+    $('levels').hidden = depth() > 5;
+    if (depth() <= 5) {
+        ctx.fillStyle = '#ddd';
+        let names = '';
+        for (let n = 0; n < 2 ** depth(); n++) {
+            ctx.fillRect(left, y(height(n)), w - left, 1);
+            names += `<span style="top:${y(height(n))}px">${n.toString(2).padStart(depth(), '0')}</span>`;
+        }
+        $('levels').innerHTML = names;
+        $('levels').style.width = `${left - 4}px`;
     }
-    $('levels').innerHTML = names;
-    $('levels').style.width = `${left - 4}px`;
 
     // Draw a run of points; when there are several per pixel, draw each column's full range
     const trace = (first, last, perSecond, value, stepped) => {
