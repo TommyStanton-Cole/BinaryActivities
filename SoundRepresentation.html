@@ -28,6 +28,9 @@
         .play { font-size: 22px; }
         .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
         .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+        #samples { width: 100%; height: 320px; box-sizing: border-box; padding: 10px; border: 2px solid black; border-radius: 8px; font: 14px monospace; resize: vertical; }
+        .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
         #samples { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; font-family: monospace; font-size: 14px; }
         #samples span { border: 1px solid #888; padding: 4px 6px; background: #f0fff0; }
     </style>
@@ -82,10 +85,10 @@
         <input type="range" id="start" min="0" max="1000" value="20">
     </div>
 
-    <h3>Binary for the samples shown (first 48)</h3>
-    <div id="samples"></div>
-
     <div class="sizes" id="sizes"></div>
+
+    <h3>Binary for the samples shown</h3>
+    <textarea id="samples" readonly aria-label="Binary for the samples shown"></textarea>
     <div class="credit">Mr Stanton-Cole</div>
 </div>
 <footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
@@ -231,7 +234,7 @@ function draw() {
 
     const first = Math.ceil(from * rate());
     const last = Math.min(Math.round(duration * rate()), Math.ceil((from + seconds) * rate()));
-    const count = last - first, codes = [];
+    const count = last - first;
     ctx.strokeStyle = '#32CD32'; ctx.fillStyle = '#1e7b1e'; ctx.lineWidth = 1.5;
     trace(first, last, rate(), n => height(sample(n)), true);
     if (count <= 600) { // dots only while they can be told apart
@@ -241,16 +244,32 @@ function draw() {
             ctx.fill();
         }
     }
-    for (let n = first; n < last && codes.length < 48; n++) codes.push(sample(n).toString(2).padStart(depth(), '0'));
     snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
     $('zoomText').textContent = `${whole ? 'whole sound, ' : ''}${fmt(Math.round(seconds * 1000))} milliseconds (${fmt(count)} samples)`;
     $('startText').textContent = `${from.toFixed(2)} s`;
-    $('samples').innerHTML = codes.map(c => `<span>${c}</span>`).join('');
+    listSamples(first, last);
 }
 
 function showWholeSound() {
-    $('zoom').max = $('zoom').value = Math.round(original.length / HI * 1000);
+    const length = Math.round(original.length / HI * 1000);
+    $('zoom').max = length; // raise the limit first, or the value gets capped at the old one
+    $('zoom').value = length;
+}
+
+// Every sample on the graph, written out. Waits for the sliders to settle,
+// as the longer sounds have over 100,000 samples.
+let listTimer, listed;
+function listSamples(first, last) {
+    const key = [name, rate(), depth(), first, last].join();
+    if (key === listed) return;
+    listed = key;
+    clearTimeout(listTimer);
+    listTimer = setTimeout(() => {
+        const codes = [];
+        for (let n = first; n < last; n++) codes.push(sample(n).toString(2).padStart(depth(), '0'));
+        $('samples').value = codes.join(' ');
+    }, 150);
 }
 
 function update() {
