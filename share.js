@@ -52,6 +52,7 @@ const Stats = (() => {
         if (now === reached) return;
         reached = now;
         showLevel();
+        Boom.fire(now + 1);
         const [, icon, name] = AWARDS[now], after = AWARDS[now + 1];
         popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0]} points` : 'Well done! You have reached the very top!', '#6f42c1', true);
     }
@@ -77,6 +78,7 @@ const Stats = (() => {
         // you have had a wrong go (so the red boxes cannot be used to farm points). Returns the new score.
         right(times = 1) { // times: harder Turtle levels are worth double or quadruple
             s.right++;
+            const before = reached;
             const earned = (goes ? 0 : helped ? 5 : 10) * times;
             s.score += earned;
             recent = [...recent, earned].slice(-5);
@@ -88,6 +90,7 @@ const Stats = (() => {
             helped = false;
             goes = 0;
             level(s.score);
+            if (reached === before) Boom.fire(0, document.getElementById('score')); // a new award has its own
             // a bonus round every few correct answers, on pages that have the questions
             if (s.right % BONUS_EVERY === 0 && typeof Quiz !== 'undefined') {
                 Quiz.bonus(document.getElementById('passButton') ? 'addition' : document.getElementById('skip') ? 'hex' : null);

@@ -51,6 +51,19 @@
         Turtle Shapes follows the same rules, scoring only for an exact match: Easy 10, Medium 20 (double) and Hard 40 (quadruple) points.
         Its bonus for every fifth in a row is the average points of those five shapes.</p>
 
+        <p>Each award sets off a bigger binary explosion than the last. Try them:</p>
+        <p>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(0)">Correct answer</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(1)">🥉 Bronze</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(2)">🥈 Silver</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(3)">🥇 Gold</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(4)">💎 Platinum</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(5)">🤖 Cyborg</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(6)">🧙 Binary Wizard</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(7)">🦄 Mythical Byte</button>
+            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(8)">🌌 Ruler of the Motherboard</button>
+        </p>
+
         <h2>Collecting Results</h2>
         <p>The four number games and Turtle Shapes have a <b>Share results</b> button. Pupils type their name, press
         <b>Copy picture</b> and paste it into their Digital Workbook. The name is only drawn onto the picture: it is not
@@ -75,5 +88,6 @@ try { box.checked = localStorage.getItem('showFlashubit') === 'yes'; } catch {}
 box.addEventListener('change', () => { try { localStorage.setItem('showFlashubit', box.checked ? 'yes' : 'no'); } catch {} });
 </script>
 <script src="background.js" defer></script>
+<script src="boom.js"></script>
 </body>
 </html>
