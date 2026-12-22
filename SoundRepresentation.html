@@ -39,7 +39,7 @@
     <p>Change the sampling rate and bit depth. Listen, look at the samples and check the file size.</p>
 
     <div id="choices">
-        <button data-snd="beep" class="active">Beep</button>
+        <button data-snd="beep" class="active">Game beep</button>
         <button data-snd="twinkle">Twinkle Twinkle</button>
         <button data-snd="doorbell">Doorbell</button>
     </div>
@@ -75,7 +75,7 @@
     <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
     <div class="slider">
         <label for="zoom">Time shown: <b id="zoomText"></b></label>
-        <input type="range" id="zoom" min="2" max="500" value="500">
+        <input type="range" id="zoom" min="2" max="1000" value="1000">
     </div>
     <div class="slider">
         <label for="start">Move along the sound: <b id="startText"></b></label>
@@ -92,6 +92,7 @@
     <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
 </footer>
 
+<script src="beep.js"></script>
 <script>
 const RATES = [1000, 2000, 4000, 8000, 11025, 22050, 44100];
 const HI = 44100; // the "original" sound is built at this rate
@@ -100,13 +101,12 @@ const $ = id => document.getElementById(id);
 // Each note is [frequency in Hz, length in seconds]
 const C = 261.63, D = 293.66, E = 329.63, F = 349.23, G = 392, A = 440;
 const tunes = {
-    beep: [[A, 0.5]],
     twinkle: [C, C, G, G, A, A].map(f => [f * 2, 0.32]).concat([[G * 2, 0.64]]),
     doorbell: [[E * 2, 0.6], [C * 2, 1.2]]
 };
 let name = 'beep', original, context, playing, snapshot, frame;
 
-function build(notes, clean) {
+function build(notes) {
     const total = notes.reduce((t, n) => t + Math.round(n[1] * HI), 0);
     const out = new Float32Array(total);
     let at = 0;
@@ -114,13 +114,20 @@ function build(notes, clean) {
         const count = Math.round(length * HI);
         for (let i = 0; i < count; i++) {
             const t = i / HI;
-            const fade = Math.min(1, t / 0.01, (length - t) / 0.03) * (clean ? 1 : Math.exp(-1.8 * t));
+            const fade = Math.min(1, t / 0.01, (length - t) / 0.03) * Math.exp(-1.8 * t);
             let v = 0;
-            (clean ? [1.2, 0.12] : [1, 0.5, 0.3, 0.2, 0.12, 0.08]).forEach((level, h) => v += level * Math.sin(2 * Math.PI * freq * (h + 1) * t));
+            [1, 0.5, 0.3, 0.2, 0.12, 0.08].forEach((level, h) => v += level * Math.sin(2 * Math.PI * freq * (h + 1) * t));
             out[at++] = v * fade * 0.6;
         }
     }
     return out;
+}
+
+// The game beep is a real recording stored in beep.js; the other sounds are made here
+function load(sound) {
+    if (sound !== 'beep') return build(tunes[sound]);
+    const bytes = Uint8Array.from(atob(BEEP), c => c.charCodeAt(0));
+    return Float32Array.from(new Int16Array(bytes.buffer), v => v / 32767);
 }
 
 const rate = () => RATES[+$('rate').value];
@@ -268,7 +275,7 @@ $('choices').addEventListener('click', e => {
     if (!e.target.dataset.snd) return;
     name = e.target.dataset.snd;
     [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
-    original = build(tunes[name], name === 'beep');
+    original = load(name);
     showWholeSound();
     update();
 });
@@ -277,7 +284,7 @@ $('choices').addEventListener('click', e => {
 window.addEventListener('resize', draw);
 $('play').addEventListener('click', () => play(sampled()));
 $('playOriginal').addEventListener('click', () => play(original));
-original = build(tunes[name], name === 'beep');
+original = load(name);
 showWholeSound();
 update();
 </script>
