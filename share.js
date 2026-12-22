@@ -66,7 +66,7 @@ const Stats = (() => {
             <div><button type="button" class="copy">Copy picture</button>
                 <a download="results.png">Download picture</a>
                 <button type="button" class="shut">Close</button></div>
-            <p role="status">Copy, then press Ctrl+V on your Google Slides page.</p>`;
+            <p role="status">Copy, then paste into your Digital Workbook.</p>`;
         document.body.append(box);
         const input = box.querySelector('input'), status = box.querySelector('p');
         let blob;
@@ -79,7 +79,7 @@ const Stats = (() => {
         box.querySelector('.copy').addEventListener('click', async () => {
             try {
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                status.textContent = 'Copied! Now press Ctrl+V on your Google Slides page.';
+                status.textContent = 'Copied! Now paste into your Digital Workbook.';
             } catch {
                 status.textContent = 'Could not copy. Right-click the picture and choose "Copy image", or download it.';
             }
