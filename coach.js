@@ -2,7 +2,6 @@
 // Used by the four number games. It cannot be skipped, and the corrected answer earns no points.
 const Coach = (() => {
     const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-    const $ = id => document.getElementById(id);
     let waiting = false;
 
     const style = document.createElement('style');
@@ -27,19 +26,19 @@ const Coach = (() => {
     const places = now => row(PLACES, 'head', now);
 
     // Each step: { show, ask, tip, answer, choices? }. Without choices the pupil types the answer.
-    function start(steps, fill) {
+    function start(steps) {
         if (waiting || !steps.length) return;
         waiting = true;
         document.body.inert = true; // no pressing Pass or Submit while the walkthrough is on its way
         const open = () => {
             if (document.querySelector('dialog[open]')) return setTimeout(open, 500);
             document.body.inert = false;
-            run(steps, fill);
+            run(steps);
         };
         setTimeout(open, 900); // first let them see what was wrong
     }
 
-    function run(steps, fill) {
+    function run(steps) {
         const box = document.createElement('dialog');
         box.className = 'coach';
         box.tabIndex = -1;
@@ -51,7 +50,7 @@ const Coach = (() => {
         const show = () => {
             const step = steps[at];
             box.innerHTML = `<h2>🧭 Let's work it out</h2>${step ? step.show : ''}
-                <p class="ask">${step ? step.ask : '🎉 You got there! Check the boxes, then press <b>Submit</b>.'}</p>
+                <p class="ask">${step ? step.ask : '🎉 You got there! Now enter the answer yourself and press <b>Submit</b>.'}</p>
                 <form class="answers">${!step ? '<button>Back to the game</button>'
                     : step.choices ? step.choices.map(c => `<button type="button" value="${c}">${c}</button>`).join('')
                     : '<input autocomplete="off" inputmode="numeric" aria-label="Your answer"> <button>Check</button>'}</form>
@@ -71,7 +70,6 @@ const Coach = (() => {
             e.preventDefault();
             if (at < steps.length) return check(box.querySelector('input')?.value.trim() ?? '');
             done = true;
-            fill();
             box.close();
         });
         // Escape does not skip it
@@ -86,12 +84,6 @@ const Coach = (() => {
         box.showModal();
         focus();
     }
-
-    // put the finished answer into a page's row of bit boxes
-    const fillBits = text => () => [...$('answer').children].forEach((box, i) => {
-        box.innerText = text[i];
-        box.style.backgroundColor = '';
-    });
 
     // Denary to binary: carry on from the first column that is wrong
     function d2b(target, given) {
@@ -116,7 +108,7 @@ const Coach = (() => {
             steps.push({ show: picture(), ask: 'There is nothing left to make. What goes in the empty columns?', choices: ['0', '1'], answer: '0',
                 tip: 'Adding any more would make the number too big.' });
         }
-        start(steps, fillBits(right));
+        start(steps);
     }
 
     // Binary to denary: add up the columns one 1 at a time
@@ -133,7 +125,7 @@ const Coach = (() => {
             total += PLACES[i];
         });
         if (!ones.length) steps.push({ show: places() + row([...bits]), ask: 'There are no 1s. What is the denary number?', answer: 0, tip: 'Only columns with a 1 count.' });
-        start(steps, () => $('denaryAnswer').value = total);
+        start(steps);
     }
 
     // Binary addition: carry on from the first wrong column, working right to left
@@ -160,7 +152,7 @@ const Coach = (() => {
                     answer: `Write ${total % 2}, carry ${total >> 1}`, tip: 'Remember: 1+1 = 10 and 1+1+1 = 11.' });
             }
         }
-        start(steps, fillBits(S));
+        start(steps);
     }
 
     // Hexadecimal: only the parts that were wrong
@@ -177,10 +169,7 @@ const Coach = (() => {
             steps.push({ show, ask: `What is the first digit, <b>${digits[0]}</b>, multiplied by 16?`, answer: values[0] * 16, tip: 'A is 10, B is 11, up to F which is 15.' });
             steps.push({ show, ask: `Now add the second digit: <b>${values[0] * 16} + ${digits[1]}</b> = ?`, answer: number, tip: `${digits[1]} is worth ${values[1]}.` });
         }
-        start(steps, () => {
-            $('binary').value = bits.join('');
-            $('denary').value = number;
-        });
+        start(steps);
     }
 
     return { d2b, b2d, add, hex };
