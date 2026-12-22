@@ -83,7 +83,7 @@
     <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
     <div class="slider">
         <label for="zoom">Time shown: <b id="zoomText"></b></label>
-        <input type="range" id="zoom" min="2" max="4000" value="4000">
+        <input type="range" id="zoom" min="2" max="1200" value="1200">
     </div>
     <div class="slider">
         <label for="start">Move along the sound: <b id="startText"></b></label>
@@ -210,7 +210,7 @@ function rewind() {
 function draw() {
     const canvas = $('graph');
     const wide = name === 'beep' && (playing || $('zoom').value === $('zoom').max);
-    canvas.style.width = wide ? '800%' : '100%'; // the whole beep is spread over a long, scrolling graph
+    canvas.style.width = wide ? '250%' : '100%'; // the whole beep is spread over a long, scrolling graph
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, 32000 / w); // browsers limit how wide a canvas can be
     canvas.width = w * ratio; canvas.height = h * ratio;
