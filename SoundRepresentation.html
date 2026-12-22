@@ -31,6 +31,10 @@
         #levels { position: absolute; left: 0; top: 0; height: 540px; background: white; font: 12px monospace; color: #555; pointer-events: none; }
         #levels span { position: absolute; left: 6px; transform: translateY(-50%); }
         .play { font-size: 22px; }
+        .slider { position: relative; }
+        #hint { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: min(440px, 90vw); box-sizing: border-box; z-index: 5;
+            background: #FFFDD0; border: 2px solid black; border-radius: 12px; padding: 10px 14px; font-size: 17px; line-height: 1.45; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        #hint::before { content: ''; position: absolute; top: -9px; left: calc(50% - 8px); width: 14px; height: 14px; background: #FFFDD0; border-left: 2px solid black; border-top: 2px solid black; transform: rotate(45deg); }
         .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
         .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
         #samples { width: 100%; height: 320px; box-sizing: border-box; padding: 10px; border: 2px solid black; border-radius: 8px; font: 14px monospace; resize: vertical; }
@@ -77,6 +81,8 @@
             <tr><td>Author</td><td>A. Student</td></tr>
         </table>
     </div>
+
+    <div id="hint" role="status" hidden></div>
 
     <h3>Sample graph</h3>
     <div id="graphBox"><div id="scroller"><canvas id="graph"></canvas><div id="playLine" hidden></div></div><div id="levels"></div></div>
@@ -318,21 +324,53 @@ $('choices').addEventListener('click', e => {
     [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
     original = load(name);
     resetZoom();
+    remember();
+    $('hint').hidden = true;
     update();
 });
-['rate', 'depth'].forEach(id => $(id).addEventListener('input', update));
+// Hint bubbles, worded like OCR J277 mark scheme answers
+const HINTS = {
+    rate: {
+        up: '<b>Higher sample rate:</b> the amplitude is measured <b>more times per second</b>, so <b>accuracy increases</b> and playback is <b>closer to the original</b>. <b>File size increases.</b>',
+        down: '<b>Lower sample rate:</b> the amplitude is measured <b>fewer times per second</b>, so <b>accuracy decreases</b> and playback is <b>less like the original</b>. <b>File size decreases.</b>'
+    },
+    depth: {
+        up: '<b>Higher bit depth:</b> <b>more bits per sample</b>, so a <b>wider range of amplitudes</b> can be stored. <b>Accuracy increases</b> and <b>file size increases.</b>',
+        down: '<b>Lower bit depth:</b> <b>fewer bits per sample</b>, so a <b>smaller range of amplitudes</b> can be stored. <b>Accuracy decreases</b> and <b>file size decreases.</b>'
+    }
+};
+HINTS.zoom = { up: 'Zooming only changes your view. The sample rate, bit depth and <b>file size stay the same</b>.' };
+HINTS.zoom.down = HINTS.zoom.up;
+
+// The bubble sits under whichever slider is being moved, then goes away
+let hintTimer, before = {};
+const remember = () => Object.keys(HINTS).forEach(id => before[id] = +$(id).value);
+function showHint(id) {
+    const value = +$(id).value;
+    if (value === before[id]) return;
+    $('hint').innerHTML = HINTS[id][value > before[id] ? 'up' : 'down'];
+    before[id] = value;
+    $(id).parentElement.append($('hint'));
+    $('hint').hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => $('hint').hidden = true, 7000);
+}
+
+['rate', 'depth'].forEach(id => $(id).addEventListener('input', () => { update(); showHint(id); }));
 $('zoom').addEventListener('input', () => {
     stop();
     // keep the same part of the sound in the middle of the screen while zooming
     const box = $('scroller'), middle = (box.scrollLeft + box.clientWidth / 2) / $('graph').clientWidth;
     draw();
     box.scrollLeft = middle * $('graph').clientWidth - box.clientWidth / 2;
+    showHint('zoom');
 });
 window.addEventListener('resize', draw);
 $('play').addEventListener('click', () => play(sampled()));
 $('playOriginal').addEventListener('click', () => play(original));
 original = load(name);
 resetZoom();
+remember();
 update();
 </script>
 <script src="background.js" defer></script>
