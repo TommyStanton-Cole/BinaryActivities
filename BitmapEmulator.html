@@ -4,7 +4,7 @@
     <link rel="icon" type="image/x-icon" href="icon.ico">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bitmap Emulator</title>
+    <title>Image Representation: Bitmap Emulator</title>
     <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
     <style>
@@ -19,6 +19,9 @@
         .slider input { width: 100%; accent-color: #32CD32; }
         .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
         .controls { flex: 1 1 320px; max-width: 700px; }
+        #meta { font-size: 15px; border: 2px dashed #32CD32; border-radius: 8px; padding: 8px 12px; text-align: left; }
+        #meta caption { font-weight: bold; }
+        #meta td { padding: 1px 6px; }
         #picture { width: 180px; height: 180px; image-rendering: pixelated; border: 2px solid black; cursor: crosshair; }
         #mapWrap { width: min(950px, 100%, 85vh); aspect-ratio: 1; margin: 0 auto; overflow: hidden; outline: 2px solid black; }
         #map { display: grid; font-family: monospace; font-size: 11px; width: max-content; transform-origin: 0 0; }
@@ -34,7 +37,7 @@
 <body>
 <div class="container">
     <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
-    <div class="title">Bitmap Emulator</div>
+    <div class="title">Image Representation: Bitmap Emulator</div>
     <p>Change the resolution and colour depth. Watch the picture, the bits and the file size.</p>
 
     <div id="choices">
@@ -55,6 +58,18 @@
             </div>
         </div>
         <div><canvas id="picture"></canvas><br><small>Image preview</small></div>
+        <table id="meta">
+            <caption>Metadata (stored in the file)</caption>
+            <tr><td>File name</td><td id="mName"></td></tr>
+            <tr><td>File type</td><td>Bitmap (.bmp)</td></tr>
+            <tr><td>Width</td><td id="mWidth"></td></tr>
+            <tr><td>Height</td><td id="mHeight"></td></tr>
+            <tr><td>Colour depth</td><td id="mDepth"></td></tr>
+            <tr><td>Date created</td><td>22/12/2026 16:00</td></tr>
+            <tr><td>Author</td><td>A. Student</td></tr>
+            <tr><td>Device</td><td>School camera</td></tr>
+            <tr><td>Geotag</td><td>51.5007° N, 0.1246° W</td></tr>
+        </table>
     </div>
 
     <h3 style="margin:8px 0 0">Map of bits</h3>
@@ -218,7 +233,11 @@ function update() {
         ${size} × ${size} × ${depth} = <b>${fmt(bits)} bits</b><br>
         ${fmt(bits)} ÷ 8 = <b>${fmt(bytes)} bytes</b><br>
         ${fmt(bytes)} ÷ 1,000 = <b>${fmt(bytes / 1000)} KB</b><br>
-        <small>This is the image data only. A real file is larger because it also stores metadata.</small>`;
+        <small>This is the image data only. A real file is larger because it also stores metadata. Date, author, device and geotag are made-up examples.</small>`;
+
+    $('mName').textContent = picName + '.bmp';
+    $('mWidth').textContent = $('mHeight').textContent = size + ' pixels';
+    $('mDepth').textContent = depth + (depth > 1 ? ' bits' : ' bit');
 
     $('palette').innerHTML = palette.map((c, i) =>
         `<span style="background:${css(c)};color:${textColour(c)}">${binary(i, depth)}</span>`).join('');

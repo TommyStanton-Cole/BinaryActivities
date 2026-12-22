@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound Representation</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 1800px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; }
+        .title { font-size: 44px; font-weight: bold; margin: 20px 0; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        button { padding: 10px 22px; font-size: 18px; margin: 5px; cursor: pointer; border: 2px solid #32CD32; border-radius: 5px; background: white; color: #1e7b1e; }
+        button.active { background: #32CD32; color: white; }
+        .slider { margin: 18px auto; max-width: 520px; font-size: 20px; }
+        .slider input { width: 100%; accent-color: #32CD32; }
+        .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
+        .controls { flex: 1 1 320px; max-width: 700px; }
+        #meta { font-size: 15px; border: 2px dashed #32CD32; border-radius: 8px; padding: 8px 12px; text-align: left; }
+        #meta caption { font-weight: bold; }
+        #meta td { padding: 1px 6px; }
+        .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
+        .controls { flex: 1 1 320px; max-width: 700px; }
+        #graph { width: 100%; height: 360px; border: 2px solid black; box-sizing: border-box; }
+        .play { font-size: 22px; }
+        .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+        #samples { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; font-family: monospace; font-size: 14px; }
+        #samples span { border: 1px solid #888; padding: 4px 6px; background: #f0fff0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="title">Sound Representation</div>
+    <p>Change the sampling rate and bit depth. Listen, look at the samples and check the file size.</p>
+
+    <div id="choices">
+        <button data-snd="ode" class="active">Ode to Joy</button>
+        <button data-snd="twinkle">Twinkle Twinkle</button>
+        <button data-snd="doorbell">Doorbell</button>
+    </div>
+
+    <div class="top">
+        <div class="controls">
+            <div class="slider">
+                <label for="rate">Sampling rate: <b id="rateText"></b></label>
+                <input type="range" id="rate" min="0" max="6" value="6">
+            </div>
+            <div class="slider">
+                <label for="depth">Bit depth: <b id="depthText"></b></label>
+                <input type="range" id="depth" min="1" max="16" value="16">
+            </div>
+            <button class="play active" id="play">&#9654; Play sampled sound</button>
+            <button class="play" id="playOriginal">&#9654; Play original</button>
+        </div>
+        <table id="meta">
+            <caption>Metadata (stored in the file)</caption>
+            <tr><td>File name</td><td id="mName"></td></tr>
+            <tr><td>File type</td><td>Wave (.wav)</td></tr>
+            <tr><td>Sampling rate</td><td id="mRate"></td></tr>
+            <tr><td>Bit depth</td><td id="mDepth"></td></tr>
+            <tr><td>Duration</td><td id="mTime"></td></tr>
+            <tr><td>Channels</td><td>1 (mono)</td></tr>
+            <tr><td>Date created</td><td>22/12/2026 16:00</td></tr>
+            <tr><td>Author</td><td>A. Student</td></tr>
+        </table>
+    </div>
+
+    <h3>Sample graph</h3>
+    <canvas id="graph"></canvas>
+    <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
+    <div class="slider">
+        <label for="zoom">Time shown: <b id="zoomText"></b></label>
+        <input type="range" id="zoom" min="2" max="30" value="8">
+    </div>
+    <div class="slider">
+        <label for="start">Move along the sound: <b id="startText"></b></label>
+        <input type="range" id="start" min="0" max="1000" value="20">
+    </div>
+
+    <h3>Binary for the samples shown (first 48)</h3>
+    <div id="samples"></div>
+
+    <div class="sizes" id="sizes"></div>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+
+<script>
+const RATES = [1000, 2000, 4000, 8000, 11025, 22050, 44100];
+const HI = 44100; // the "original" sound is built at this rate
+const $ = id => document.getElementById(id);
+
+// Each note is [frequency in Hz, length in seconds]
+const C = 261.63, D = 293.66, E = 329.63, F = 349.23, G = 392, A = 440;
+const tunes = {
+    ode: [E, E, F, G, G, F, E, D, C, C, D, E].map(f => [f * 2, 0.22]).concat([[E * 2, 0.33], [D * 2, 0.11], [D * 2, 0.44]]),
+    twinkle: [C, C, G, G, A, A].map(f => [f * 2, 0.32]).concat([[G * 2, 0.64]]),
+    doorbell: [[E * 2, 0.6], [C * 2, 1.2]]
+};
+let name = 'ode', original, context, playing;
+
+function build(notes) {
+    const total = notes.reduce((t, n) => t + Math.round(n[1] * HI), 0);
+    const out = new Float32Array(total);
+    let at = 0;
+    for (const [freq, length] of notes) {
+        const count = Math.round(length * HI);
+        for (let i = 0; i < count; i++) {
+            const t = i / HI;
+            const fade = Math.min(1, t / 0.01, (length - t) / 0.03) * Math.exp(-1.8 * t);
+            let v = 0;
+            [1, 0.5, 0.3, 0.2, 0.12, 0.08].forEach((level, h) => v += level * Math.sin(2 * Math.PI * freq * (h + 1) * t));
+            out[at++] = v * fade * 0.6;
+        }
+    }
+    return out;
+}
+
+const rate = () => RATES[+$('rate').value];
+const depth = () => +$('depth').value;
+// Round a value between -1 and 1 to the nearest level the bit depth allows
+const level = v => Math.round((Math.max(-1, Math.min(1, v)) + 1) / 2 * (2 ** depth() - 1));
+const height = n => n / (2 ** depth() - 1) * 2 - 1;
+const sample = n => level(original[Math.floor(n * HI / rate())]);
+const fmt = n => n.toLocaleString('en-GB', { maximumFractionDigits: 2 });
+
+function sampled() {
+    const out = new Float32Array(original.length);
+    for (let i = 0; i < out.length; i++) out[i] = height(sample(Math.floor(i * rate() / HI)));
+    return out;
+}
+
+function play(data) {
+    context ||= new AudioContext();
+    context.resume();
+    if (playing) playing.stop();
+    const buffer = context.createBuffer(1, data.length, HI);
+    buffer.getChannelData(0).set(data);
+    const gain = context.createGain();
+    gain.gain.value = 0.3;
+    playing = context.createBufferSource();
+    playing.buffer = buffer;
+    playing.connect(gain).connect(context.destination);
+    playing.start();
+}
+
+function draw() {
+    const canvas = $('graph'), ratio = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+
+    const seconds = +$('zoom').value / 1000, duration = original.length / HI;
+    const from = +$('start').value / 1000 * (duration - seconds);
+    const left = depth() <= 4 ? 50 : 10;
+    const x = t => left + (t - from) / seconds * (w - left - 10);
+    const y = v => h / 2 - v * (h / 2 - 15);
+
+    // one line per level, while there are few enough to see
+    if (depth() <= 4) {
+        ctx.font = '12px monospace';
+        for (let n = 0; n < 2 ** depth(); n++) {
+            ctx.fillStyle = '#ddd'; ctx.fillRect(left, y(height(n)), w - left, 1);
+            ctx.fillStyle = '#555'; ctx.fillText(n.toString(2).padStart(depth(), '0'), 6, y(height(n)) + 4);
+        }
+    }
+
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = Math.ceil(from * HI); i < (from + seconds) * HI; i++) ctx.lineTo(x(i / HI), y(original[i]));
+    ctx.stroke();
+
+    const first = Math.ceil(from * rate()), last = Math.ceil((from + seconds) * rate());
+    const count = last - first, codes = [];
+    ctx.strokeStyle = '#32CD32'; ctx.fillStyle = '#1e7b1e'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let n = first; n < last; n++) {
+        const v = y(height(sample(n)));
+        ctx.lineTo(x(n / rate()), v); ctx.lineTo(x(Math.min((n + 1) / rate(), from + seconds)), v);
+        if (codes.length < 48) codes.push(sample(n).toString(2).padStart(depth(), '0'));
+    }
+    ctx.stroke();
+    for (let n = first; n < last; n++) {
+        ctx.beginPath();
+        ctx.arc(x(n / rate()), y(height(sample(n))), count > 120 ? 2 : 4, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
+    $('zoomText').textContent = `${$('zoom').value} milliseconds (${count} samples)`;
+    $('startText').textContent = `${from.toFixed(2)} s`;
+    $('samples').innerHTML = codes.map(c => `<span>${c}</span>`).join('');
+}
+
+function update() {
+    const duration = original.length / HI, r = rate(), d = depth();
+    const count = Math.round(r * duration), bits = count * d, bytes = bits / 8;
+    $('rateText').textContent = `${fmt(r)} Hz (samples per second)`;
+    $('depthText').textContent = `${d} bit${d > 1 ? 's' : ''} = ${fmt(2 ** d)} levels`;
+    $('mName').textContent = name + '.wav';
+    $('mRate').textContent = fmt(r) + ' Hz';
+    $('mDepth').textContent = d + (d > 1 ? ' bits' : ' bit');
+    $('mTime').textContent = fmt(duration) + ' seconds';
+    $('sizes').innerHTML = `<b>File size = sampling rate &times; bit depth &times; duration</b><br>
+        ${fmt(r)} &times; ${d} &times; ${fmt(duration)} = <b>${fmt(bits)} bits</b><br>
+        ${fmt(bits)} &divide; 8 = <b>${fmt(bytes)} bytes</b><br>
+        ${fmt(bytes)} &divide; 1,000 = <b>${fmt(bytes / 1000)} KB</b><br>
+        <small>This is the sound data only, for one channel. Date and author are made-up examples.</small>`;
+    draw();
+}
+
+$('choices').addEventListener('click', e => {
+    if (!e.target.dataset.snd) return;
+    name = e.target.dataset.snd;
+    [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
+    original = build(tunes[name]);
+    update();
+});
+['rate', 'depth'].forEach(id => $(id).addEventListener('input', update));
+['zoom', 'start'].forEach(id => $(id).addEventListener('input', draw));
+window.addEventListener('resize', draw);
+$('play').addEventListener('click', () => play(sampled()));
+$('playOriginal').addEventListener('click', () => play(original));
+original = build(tunes[name]);
+update();
+</script>
+</body>
+</html>
