@@ -19,17 +19,21 @@ button:disabled {
 
 /* "Pick one" buttons: a colour each, so they stand apart from the green sliders.
    The chosen one has a ring round it. */
-#choices button, #sets button {
+#choices button, #sets button, #levels button {
     background: var(--own);
     border-color: var(--own);
     color: white;
 }
-#choices button.active, #sets button.active {
+#choices button.active, #sets button.active, #levels button.active {
     outline: 4px solid #111;
     outline-offset: 2px;
 }
 #choices button { margin: 5px 9px; }
-#sets button { margin: 5px 9px; }
+#sets button, #levels button { margin: 5px 9px; }
+#levels button { font-size: 20px; font-weight: bold; }
+[data-level="easy"] { --own: #1e7b1e; }
+[data-level="medium"] { --own: #b86e00; }
+[data-level="hard"] { --own: #c62828; }
 [data-pic="sunset"], [data-snd="beep"] { --own: #c75000; }
 [data-pic="face"], [data-snd="twinkle"], [data-set="unicode"] { --own: #7b1fa2; }
 [data-pic="shapes"], [data-snd="doorbell"], [data-set="ascii"] { --own: #1565c0; }
