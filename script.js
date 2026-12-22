@@ -83,6 +83,7 @@ function submitAnswer() {
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         setTimeout(() => highlightMistakes(studentAnswer), 0); // Ensure DOM updates before checking
+        Quiz.ask("addition");
     }
 }
 

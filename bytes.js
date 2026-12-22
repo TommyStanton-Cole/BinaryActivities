@@ -41,7 +41,7 @@ function byteHints(selector, carrySelector) {
 
     function show() {
         const found = [...document.querySelectorAll(selector)];
-        if (document.hidden || found.length !== 8) return wait();
+        if (document.hidden || found.length !== 8 || document.querySelector('dialog[open]')) return wait();
         const rects = found.map(box);
         const kind = kinds[next++ % kinds.length];
         layer = document.createElement('div');

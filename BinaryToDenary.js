@@ -71,6 +71,7 @@ function submitAnswer() {
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         flashFeedback("red");
+        Quiz.ask();
     }
 }
 

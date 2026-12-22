@@ -52,6 +52,7 @@
     <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
 </footer>
 
+<script src="quiz.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const correctSound = new Audio('success.wav'), incorrectSound = new Audio('incorrect.wav');
@@ -99,6 +100,7 @@ $('form').addEventListener('submit', e => {
         $('feedback').textContent = binaryOk ? 'Binary is right. Check the denary.'
             : denaryOk ? 'Denary is right. Check the binary.' : 'Not yet. Try again.';
         play(incorrectSound); flash('rgba(255,0,0,0.4)');
+        Quiz.ask('hex');
     }
 });
 
