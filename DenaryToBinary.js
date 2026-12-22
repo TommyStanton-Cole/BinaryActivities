@@ -4,6 +4,7 @@ let hints = 10; // Initial number of hints
 let startTime = Date.now();
 let denaryNumber, correctBinary;
 let hintActive = false;
+let shownMistakes = false; // True once this question's answer has been marked in red
 let lastHintAwardTime = startTime; // Track last hint award time
 let hintawards = 5;
 
@@ -49,6 +50,7 @@ function generateProblem() {
 
     document.getElementById("feedback").innerText = "";
     hintActive = false; // Reset hint state
+    shownMistakes = false;
 
     if (hints > 0) {
         document.getElementById("hintButton").disabled = false; // Re-enable hint button
@@ -101,7 +103,8 @@ function submitAnswer() {
 
     if (studentAnswer === correctBinary) {
         score++;
-        if (hintActive === false) {
+        // Bonus points only if there was no hint and no red boxes
+        if (hintActive === false && shownMistakes === false) {
           score++;
           score++;
         }
@@ -114,6 +117,7 @@ function submitAnswer() {
         submitButton.disabled = false; // Re-enable submit button
     } else {
         score--;
+        shownMistakes = true;
         document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Incorrect! You can try again in 5 seconds.";
         incorrectSound.currentTime = 0;
