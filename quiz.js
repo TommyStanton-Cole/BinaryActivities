@@ -67,7 +67,9 @@ const Quiz = (() => {
             const right = button.textContent === answer;
             button.classList.add(right ? 'right' : 'wrong');
             box.querySelector('p[role]').textContent = right ? 'Correct! Back to the game.' : 'Not quite. Use the picture and try again.';
-            if (right) setTimeout(() => box.close(), 1200);
+            if (!right) return;
+            Stats.quiz(!box.querySelector('.wrong'));
+            setTimeout(() => box.close(), 1200);
         });
         box.showModal();
         box.focus(); // so a stray Enter does not pick an answer

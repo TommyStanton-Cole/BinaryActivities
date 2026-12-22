@@ -62,6 +62,7 @@ function submitAnswer() {
 
     if (studentAnswer === correctDenary) {
         score++;
+        Stats.right();
         document.getElementById("score").innerText = `Score: ${score}`;
         correctSound.currentTime = 0;
         correctSound.play();
@@ -70,6 +71,7 @@ function submitAnswer() {
     } else {
         incorrectSound.currentTime = 0;
         incorrectSound.play();
+        Stats.wrong();
         flashFeedback("red");
         Quiz.ask();
     }
@@ -79,6 +81,7 @@ function submitAnswer() {
 function hint_button() {
     hintActive = true; // Enable hint mode
     hints--;
+    Stats.hint();
     updateHintButton();
     updateHints(); // Highlight boxes initially
 }

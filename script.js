@@ -70,6 +70,7 @@ function submitAnswer() {
 
     if (studentValue === correctAnswer) {
         score++;
+        Stats.right();
         document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Well done!";
         correctSound.currentTime = 0;
@@ -78,6 +79,7 @@ function submitAnswer() {
         generateProblem();
     } else {
         score--;
+        Stats.wrong();
         document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Incorrect!";
         incorrectSound.currentTime = 0;
@@ -107,6 +109,7 @@ const PASS_DELAY_SECONDS = 5;
 function passQuestion() {
     if (passes > 0) {
         passes--;
+        Stats.skip();
         updatePassButton();
 
         document.getElementById("passButton").disabled = true;

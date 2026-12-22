@@ -71,6 +71,7 @@ document.getElementById("answer").addEventListener("click", (e) => {
 // Hint button pressed
 function hint_button() {
     hints--;
+    Stats.hint();
     updateHintButton();
     updateHelperTotal();
     document.getElementById("hintButton").disabled = true; // Disable hint button after press
@@ -101,6 +102,7 @@ function submitAnswer() {
 
     if (studentAnswer === correctBinary) {
         score++;
+        Stats.right();
         // Bonus points only if there was no hint and no red boxes
         if (hintActive === false && shownMistakes === false) {
           score++;
@@ -115,6 +117,7 @@ function submitAnswer() {
         submitButton.disabled = false; // Re-enable submit button
     } else {
         score--;
+        Stats.wrong();
         shownMistakes = true;
         document.getElementById("score").innerText = `Score: ${score}`;
         incorrectSound.currentTime = 0;

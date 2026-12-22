@@ -1,0 +1,115 @@
+// "Share results": counts how a game is going and makes a picture of it for pasting into slides.
+// Nothing is stored or sent anywhere. The name is only drawn onto the picture.
+const Stats = (() => {
+    const s = { right: 0, wrong: 0, streak: 0, best: 0, hints: 0, skips: 0, quizzes: 0, quizFirst: 0 };
+
+    const api = {
+        right() { s.right++; s.best = Math.max(s.best, ++s.streak); },
+        wrong() { s.wrong++; s.streak = 0; },
+        hint() { s.hints++; },
+        skip() { s.skips++; s.streak = 0; },
+        quiz(firstTime) { s.quizzes++; if (firstTime) s.quizFirst++; }
+    };
+
+    const text = id => (document.getElementById(id)?.textContent || '').replace(/^[^:]*:\s*/, '');
+
+    function picture(name, when) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200; canvas.height = 675; // same shape as a widescreen slide
+        const c = canvas.getContext('2d');
+        const write = (str, x, y, size, colour = 'black', weight = 'bold', max = 1100) => {
+            c.fillStyle = colour;
+            c.font = `${weight} ${size}px Arial, sans-serif`;
+            c.fillText(str, x, y, max);
+        };
+        c.textAlign = 'center';
+        c.fillStyle = 'white'; c.fillRect(0, 0, 1200, 675);
+        c.fillStyle = '#081a33'; c.fillRect(0, 0, 1200, 150);
+        write(document.querySelector('.title').textContent.trim(), 600, 72, 48, 'white');
+        write(`${name || 'Name: ____________'}   |   ${when}`, 600, 122, 28, '#bfe8c0', 'normal');
+
+        c.fillStyle = '#FFFDD0'; c.fillRect(60, 190, 360, 420);
+        c.strokeStyle = 'black'; c.lineWidth = 4; c.strokeRect(60, 190, 360, 420);
+        write('SCORE', 240, 275, 40);
+        write(text('score'), 240, 455, 150, '#1e7b1e', 'bold', 320);
+        write(`Time ${text('timer')}`, 240, 560, 36, 'black', 'normal');
+
+        const tries = s.right + s.wrong;
+        const rows = [
+            ['Correct answers', s.right],
+            ['Wrong attempts', s.wrong],
+            ['Accuracy', tries ? `${Math.round(100 * s.right / tries)}%` : '-'],
+            ['Best streak', s.best],
+            ['Hints used', s.hints],
+            ['Skipped', s.skips],
+            ['Quick questions right first time', `${s.quizFirst} of ${s.quizzes}`]
+        ];
+        rows.forEach(([label, value], i) => {
+            const y = 190 + i * 60;
+            c.fillStyle = i % 2 ? 'white' : '#eef3fa'; c.fillRect(460, y, 680, 60);
+            c.textAlign = 'left'; write(label, 484, y + 41, 30, 'black', 'normal', 480);
+            c.textAlign = 'right'; write(String(value), 1116, y + 41, 34, '#1565c0');
+        });
+        c.textAlign = 'center';
+        write('BinaryActivities  •  Mr Stanton-Cole', 600, 650, 22, 'gray', 'normal');
+        return canvas;
+    }
+
+    function open() {
+        // fixed at the moment of pressing Share, so typing a name does not change them
+        const when = new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+        const box = document.createElement('dialog');
+        box.className = 'share';
+        box.innerHTML = `<h2>Your results</h2>
+            <label>Your name: <input maxlength="30" autocomplete="off"></label>
+            <img alt="Picture of your results">
+            <div><button type="button" class="copy">Copy picture</button>
+                <a download="results.png">Download picture</a>
+                <button type="button" class="shut">Close</button></div>
+            <p role="status">Copy, then press Ctrl+V on your Google Slides page.</p>`;
+        document.body.append(box);
+        const input = box.querySelector('input'), status = box.querySelector('p');
+        let blob;
+        const redraw = () => {
+            const canvas = picture(input.value.trim(), when);
+            box.querySelector('img').src = box.querySelector('a').href = canvas.toDataURL('image/png');
+            canvas.toBlob(b => blob = b, 'image/png');
+        };
+        input.addEventListener('input', redraw);
+        box.querySelector('.copy').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                status.textContent = 'Copied! Now press Ctrl+V on your Google Slides page.';
+            } catch {
+                status.textContent = 'Could not copy. Right-click the picture and choose "Copy image", or download it.';
+            }
+        });
+        box.querySelector('.shut').addEventListener('click', () => box.close());
+        box.addEventListener('close', () => box.remove());
+        redraw();
+        box.showModal();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = `
+            .share-open, .share button, .share a { display: inline-block; font-size: 18px; margin: 8px 6px 0; padding: 10px 20px; cursor: pointer; border: 2px solid #1565c0; border-radius: 6px; background: white; color: #1565c0; text-decoration: none; }
+            .share-open { margin: 20px auto 30px; display: block; }
+            .share button.copy { background: #1565c0; color: white; }
+            .share { width: min(720px, 94vw); box-sizing: border-box; border: 3px solid black; border-radius: 14px; padding: 18px; text-align: center; font-family: Arial, sans-serif; color: black; background: white; }
+            .share::backdrop { background: rgba(0,0,0,0.6); }
+            .share h2 { margin: 0 0 10px; }
+            .share input { font-size: 18px; padding: 4px 8px; }
+            .share img { display: block; width: 100%; margin: 12px 0 4px; border: 1px solid #888; }
+            .share p { margin: 10px 0 0; font-weight: bold; }`;
+        document.head.append(style);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'share-open';
+        button.innerHTML = '&#128203; Share results';
+        button.addEventListener('click', open);
+        document.querySelector('.container .credit').before(button);
+    });
+
+    return api;
+})();

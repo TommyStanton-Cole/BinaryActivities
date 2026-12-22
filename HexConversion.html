@@ -52,6 +52,7 @@
     <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
 </footer>
 
+<script src="share.js"></script>
 <script src="quiz.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -93,12 +94,14 @@ $('form').addEventListener('submit', e => {
     $('denary').className = denaryOk ? 'right' : 'wrong';
     if (binaryOk && denaryOk) {
         $('score').textContent = `Score: ${++score}`;
+        Stats.right();
         $('feedback').textContent = `Correct! ${hex()} = ${number.toString(2).padStart(8, '0')} = ${number}`;
         play(correctSound); flash('rgba(0,255,0,0.4)');
         next();
     } else {
         $('feedback').textContent = binaryOk ? 'Binary is right. Check the denary.'
             : denaryOk ? 'Denary is right. Check the binary.' : 'Not yet. Try again.';
+        Stats.wrong();
         play(incorrectSound); flash('rgba(255,0,0,0.4)');
         Quiz.ask('hex');
     }
@@ -107,6 +110,7 @@ $('form').addEventListener('submit', e => {
 $('hint').addEventListener('click', () => {
     if (hinted || hints < 1) return;
     hinted = true; hints--; showHintCount();
+    Stats.hint();
     const [a, b] = [...hex()];
     $('help').innerHTML = `Split it into two nibbles. Use the columns <b>8 4 2 1</b> for each.<br>
         ${a} is worth <b>${parseInt(a, 16)}</b> and ${b} is worth <b>${parseInt(b, 16)}</b>.<br>
@@ -114,6 +118,7 @@ $('hint').addEventListener('click', () => {
 });
 
 $('skip').addEventListener('click', () => {
+    Stats.skip();
     $('feedback').textContent = `${hex()} was ${number.toString(2).padStart(8, '0')} = ${number}`;
     next();
 });
