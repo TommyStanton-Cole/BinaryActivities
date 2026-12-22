@@ -8,6 +8,7 @@ const Stats = (() => {
     const AWARDS = [[50, '🥉', 'Bronze'], [100, '🥈', 'Silver'], [200, '🥇', 'Gold'], [300, '💎', 'Platinum'],
         [400, '🤖', 'Cyborg'], [500, '🧙', 'Binary Wizard'], [750, '🦄', 'Mythical Byte'], [1000, '🌌', 'Ruler of the Motherboard']];
     let reached = -1; // the highest award so far
+    const BONUS_EVERY = 4; // correct answers between bonus rounds
 
     function popup(title, line, colour, stay = false) {
         let stack = document.getElementById('popups');
@@ -85,6 +86,10 @@ const Stats = (() => {
             helped = false;
             goes = 0;
             level(s.score);
+            // a bonus round every few correct answers, on pages that have the questions
+            if (s.right % BONUS_EVERY === 0 && typeof Quiz !== 'undefined') {
+                Quiz.bonus(document.getElementById('passButton') ? 'addition' : document.getElementById('skip') ? 'hex' : null);
+            }
             return s.score;
         },
         // The first wrong go costs nothing. A second on the same question costs 5, once only,
@@ -98,7 +103,14 @@ const Stats = (() => {
         },
         hint() { s.hints++; helped = true; },
         skip() { s.skips++; s.streak = 0; helped = false; goes = 0; },
-        quiz(firstTime) { s.quizzes++; if (firstTime) s.quizFirst++; },
+        quiz(firstTime) {
+            s.quizzes++;
+            if (!firstTime) return;
+            s.quizFirst++;
+            s.score += 10;
+            document.getElementById('score').textContent = `Score: ${s.score}`;
+            level(s.score);
+        },
         level, streak
     };
 
@@ -138,7 +150,7 @@ const Stats = (() => {
             ['Best streak', s.best],
             ['Hints used', s.hints],
             ...(document.querySelector('#skip, #passButton') ? [['Skipped', s.skips]] : []), // only games with a skip button
-            ['Second chance questions correct', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None needed']
+            ['Bonus questions correct', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None yet']
         ];
         rows.push(['Level reached', reached < 0 ? 'No award yet' : levelName()]);
         const height = 420 / rows.length;

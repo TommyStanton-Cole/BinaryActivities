@@ -73,7 +73,7 @@ function submitAnswer() {
         score = Stats.wrong();
         document.getElementById("score").innerText = `Score: ${score}`;
         flashFeedback("red");
-        Quiz.ask();
+        Coach.b2d(binaryNumber);
     }
 }
 

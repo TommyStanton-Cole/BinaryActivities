@@ -1,5 +1,5 @@
-// A quick multiple-choice question, with a picture to help, after a wrong answer.
-// The player has to get it right before carrying on.
+// Bonus round: every few correct answers, a multiple-choice question with a picture.
+// Right first time earns extra points. The player has to get it right before carrying on.
 const Quiz = (() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -28,7 +28,9 @@ const Quiz = (() => {
         { q: 'How many nibbles are in a byte?', choices: ['1', '2', '4'], answer: '2', picture: row(bits) + halves },
         { q: 'Which digits can a bit be?', choices: ['0 or 1', '1 or 2', '0 to 9'], answer: '0 or 1', picture: row(bits) },
         { q: 'What is the left-hand column worth in a byte?', choices: ['64', '128', '256'], answer: '128', picture: row(['?', 64, 32, 16, 8, 4, 2, 1], 0) },
-        { q: 'What is the largest number a byte can hold?', choices: ['128', '255', '256'], answer: '255', picture: row('11111111'.split('')) + row([128, 64, 32, 16, 8, 4, 2, 1]) }
+        { q: 'What is the largest number a byte can hold?', choices: ['128', '255', '256'], answer: '255', picture: row('11111111'.split('')) + row([128, 64, 32, 16, 8, 4, 2, 1]) },
+        { q: 'How many different values can 8 bits represent?', choices: ['128', '255', '256'], answer: '256', picture: row(bits) },
+        { q: 'What is the hex digit F in denary?', choices: ['14', '15', '16'], answer: '15', picture: row(['1', '1', '1', '1']) }
     ];
     const EXTRA = {
         addition: { q: 'The answer needs a 9th bit. What is this called?', choices: ['Overflow', 'Compression', 'Sampling'], answer: 'Overflow', picture: row('100000000'.split(''), 0) },
@@ -38,19 +40,20 @@ const Quiz = (() => {
     let waiting = false, next = 0, pool;
 
     // topic adds that page's own question, which is asked first
-    function ask(topic) {
+    function bonus(topic) {
         if (waiting) return;
         waiting = true;
         pool ||= (EXTRA[topic] ? [EXTRA[topic]] : []).concat(COMMON);
         const question = pool[next++ % pool.length];
-        setTimeout(() => open(question), 900); // first let them see what was wrong
+        const show = () => document.querySelector('dialog[open]') ? setTimeout(show, 500) : open(question);
+        setTimeout(show, 1500); // let them enjoy the correct answer first
     }
 
     function open({ q, choices, answer, picture }) {
         const box = document.createElement('dialog');
         box.className = 'quiz';
         box.tabIndex = -1;
-        box.innerHTML = `<p style="margin:-4px 0 14px;padding:12px 8px;border-radius:8px;background:#1565c0;color:white;font-size:24px;font-weight:bold;text-transform:uppercase;letter-spacing:1px">🔁 Second chance question</p><h2>${q}</h2>${picture}<div>${choices.map(c => `<button type="button" class="quiz-choice">${c}</button>`).join('')}</div><p role="status"></p>`;
+        box.innerHTML = `<p style="margin:-4px 0 14px;padding:12px 8px;border-radius:8px;background:#1565c0;color:white;font-size:24px;font-weight:bold;text-transform:uppercase;letter-spacing:1px">⭐ Bonus round: +10 points</p><h2>${q}</h2>${picture}<div>${choices.map(c => `<button type="button" class="quiz-choice">${c}</button>`).join('')}</div><p role="status"></p>`;
         document.body.append(box);
         // Escape does not skip it
         box.addEventListener('cancel', e => e.preventDefault());
@@ -66,7 +69,7 @@ const Quiz = (() => {
             if (!button || box.querySelector('.right')) return;
             const right = button.textContent === answer;
             button.classList.add(right ? 'right' : 'wrong');
-            box.querySelector('p[role]').textContent = right ? 'Correct! Back to the game.' : 'Not quite. Use the picture and try again.';
+            box.querySelector('p[role]').textContent = right ? (box.querySelector('.wrong') ? 'Correct! Back to the game.' : 'Correct first time! +10 points') : 'Not quite. No bonus points now, but use the picture and try again.';
             if (!right) return;
             Stats.quiz(!box.querySelector('.wrong'));
             setTimeout(() => box.close(), 1200);
@@ -75,5 +78,5 @@ const Quiz = (() => {
         box.focus(); // so a stray Enter does not pick an answer
     }
 
-    return { ask };
+    return { bonus };
 })();

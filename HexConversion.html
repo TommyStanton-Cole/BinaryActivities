@@ -56,6 +56,7 @@
 
 <script src="share.js"></script>
 <script src="quiz.js"></script>
+<script src="coach.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const correctSound = new Audio('success.wav'), incorrectSound = new Audio('incorrect.wav');
@@ -106,7 +107,7 @@ $('form').addEventListener('submit', e => {
         score = Stats.wrong();
         $('score').textContent = `Score: ${score}`;
         play(incorrectSound); flash('rgba(255,0,0,0.4)');
-        Quiz.ask('hex');
+        Coach.hex(number, binaryOk, denaryOk);
     }
 });
 

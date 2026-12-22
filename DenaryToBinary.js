@@ -116,7 +116,7 @@ function submitAnswer() {
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         setTimeout(() => highlightMistakes(studentAnswer), 0);
-        Quiz.ask();
+        Coach.d2b(denaryNumber, studentAnswer);
         submitButton.disabled = true; // Disable submit button
         penaltyLeft = 10; // 10-second penalty
         showPenalty();
