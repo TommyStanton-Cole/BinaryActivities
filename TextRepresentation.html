@@ -43,7 +43,7 @@
 
     <div id="sets">
         <button data-set="ascii" class="active">🔤 Extended ASCII (8 bits)</button>
-        <button data-set="unicode">🌍 Unicode (16 bits or more)</button>
+        <button data-set="unicode">🌍 Unicode-16 (16 bits)</button>
     </div>
     <div id="add">Try adding:
         <button>é</button><button>€</button><button>Ω</button><button>中</button><button>😀</button>
@@ -120,7 +120,7 @@ function update() {
         ? bin(table.has(c) ? table.get(c) : 63, 8)
         : Array.from({ length: c.length }, (_, i) => bin(c.charCodeAt(i), 16)).join(' ')).join(' ');
 
-    const bytes = bits / 8, label = set === 'ascii' ? 'Extended ASCII' : 'Unicode';
+    const bytes = bits / 8, label = set === 'ascii' ? 'Extended ASCII' : 'Unicode-16';
     const count = `${chars.length} character${chars.length === 1 ? '' : 's'}`;
     $('status').textContent = `${count} | ${label}`;
     $('mSet').textContent = label;
