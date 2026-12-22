@@ -50,7 +50,7 @@
             border-radius: 10px;
             display: block;
             width: 300px; /* Kept buttons uniform size */
-            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3); /* a "ledge" so it looks pressable */
+            box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.3); /* a "ledge" so it looks pressable */
             transition: transform 0.1s, box-shadow 0.1s, filter 0.2s;
         }
         /* Images, sound and text stand apart from the conversion games */
@@ -62,8 +62,8 @@
             filter: brightness(1.15);
         }
         .menu-item a:active {
-            transform: translateY(4px);
-            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+            transform: translate(4px, 4px);
+            box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
         }
         .credit {
             font-size: 18px;
