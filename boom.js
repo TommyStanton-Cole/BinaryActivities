@@ -108,6 +108,8 @@ const Boom = (() => {
     // from: an element to burst out of, otherwise the middle of the screen
     function fire(tier, from) {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        // a question box sits on top of everything, so wait until it has closed
+        if (document.querySelector('dialog[open]')) return void setTimeout(fire, 200, tier, from);
         tier = Math.max(0, Math.min(TIERS.length - 1, tier));
         setup();
         const scale = window.devicePixelRatio > 1 ? 1.5 : 1;
