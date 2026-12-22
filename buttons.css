@@ -33,3 +33,14 @@ button:disabled {
 [data-pic="sunset"], [data-snd="beep"] { --own: #c75000; }
 [data-pic="face"], [data-snd="twinkle"], [data-set="unicode"] { --own: #7b1fa2; }
 [data-pic="shapes"], [data-snd="doorbell"], [data-set="ascii"] { --own: #1565c0; }
+
+/* A pressed button slides 4px, so keep its old spot clickable too.
+   Without this, a press near the top or left edge does nothing and has to be repeated. */
+button, .home-button a { position: relative; }
+.home-button a { display: block; }
+button:active:not(:disabled)::after, .home-button a:active::after, .card:active::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+}
+.card { position: relative; }
