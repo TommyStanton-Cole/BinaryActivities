@@ -46,7 +46,7 @@ const Stats = (() => {
             ['Best streak', s.best],
             ['Hints used', s.hints],
             ['Skipped', s.skips],
-            ['Quick questions right first time', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None asked']
+            ['Second chance questions right first time', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None needed']
         ];
         const height = 420 / rows.length;
         rows.forEach(([label, value], i) => {
