@@ -71,9 +71,9 @@ const Stats = (() => {
             <label>Your name: <input class="name" maxlength="30" autocomplete="off"></label>
             <img alt="Picture of your results">
             <div><button type="button" class="copy">Copy picture</button>
-                <a download="results.png">Download picture</a>
-                <button type="button" class="shut">Close</button></div>
-            <p role="status">Copy, then paste into your Digital Workbook.</p>`;
+                <a download="results.png">Download picture</a></div>
+            <p role="status">Copy, then paste into your Digital Workbook.</p>
+            <button type="button" class="shut" aria-label="Close" title="Close">&#10005;</button>`;
         document.body.append(box);
         const input = box.querySelector('.name'), status = box.querySelector('p');
         let blob;
@@ -105,7 +105,8 @@ const Stats = (() => {
             .share button.copy { background: #1565c0; color: white; }
             .share { width: min(720px, 94vw); box-sizing: border-box; border: 3px solid black; border-radius: 14px; padding: 18px; text-align: center; font-family: Arial, sans-serif; color: black; background: white; }
             .share::backdrop { background: rgba(0,0,0,0.6); }
-            .share h2 { margin: 0 0 10px; }
+            .share h2 { margin: 0 0 10px; padding: 0 44px; }
+            .share button.shut { position: absolute; top: 10px; right: 12px; margin: 0; width: 44px; height: 44px; padding: 0; font-size: 24px; font-weight: bold; line-height: 1; background: #c62828; border-color: #c62828; color: white; }
             .share input.name { font-size: 18px; padding: 4px 8px; }
             .share img { display: block; width: 100%; margin: 12px 0 4px; border: 1px solid #888; }
             .share p { margin: 10px 0 0; font-weight: bold; }`;
