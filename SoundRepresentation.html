@@ -39,7 +39,7 @@
     <p>Change the sampling rate and bit depth. Listen, look at the samples and check the file size.</p>
 
     <div id="choices">
-        <button data-snd="ode" class="active">Ode to Joy</button>
+        <button data-snd="beep" class="active">Beep</button>
         <button data-snd="twinkle">Twinkle Twinkle</button>
         <button data-snd="doorbell">Doorbell</button>
     </div>
@@ -75,7 +75,7 @@
     <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
     <div class="slider">
         <label for="zoom">Time shown: <b id="zoomText"></b></label>
-        <input type="range" id="zoom" min="2" max="30" value="8">
+        <input type="range" id="zoom" min="2" max="500" value="500">
     </div>
     <div class="slider">
         <label for="start">Move along the sound: <b id="startText"></b></label>
@@ -100,13 +100,13 @@ const $ = id => document.getElementById(id);
 // Each note is [frequency in Hz, length in seconds]
 const C = 261.63, D = 293.66, E = 329.63, F = 349.23, G = 392, A = 440;
 const tunes = {
-    ode: [E, E, F, G, G, F, E, D, C, C, D, E].map(f => [f * 2, 0.22]).concat([[E * 2, 0.33], [D * 2, 0.11], [D * 2, 0.44]]),
+    beep: [[A, 0.5]],
     twinkle: [C, C, G, G, A, A].map(f => [f * 2, 0.32]).concat([[G * 2, 0.64]]),
     doorbell: [[E * 2, 0.6], [C * 2, 1.2]]
 };
-let name = 'ode', original, context, playing;
+let name = 'beep', original, context, playing, snapshot, frame;
 
-function build(notes) {
+function build(notes, clean) {
     const total = notes.reduce((t, n) => t + Math.round(n[1] * HI), 0);
     const out = new Float32Array(total);
     let at = 0;
@@ -114,9 +114,9 @@ function build(notes) {
         const count = Math.round(length * HI);
         for (let i = 0; i < count; i++) {
             const t = i / HI;
-            const fade = Math.min(1, t / 0.01, (length - t) / 0.03) * Math.exp(-1.8 * t);
+            const fade = Math.min(1, t / 0.01, (length - t) / 0.03) * (clean ? 1 : Math.exp(-1.8 * t));
             let v = 0;
-            [1, 0.5, 0.3, 0.2, 0.12, 0.08].forEach((level, h) => v += level * Math.sin(2 * Math.PI * freq * (h + 1) * t));
+            (clean ? [1.2, 0.12] : [1, 0.5, 0.3, 0.2, 0.12, 0.08]).forEach((level, h) => v += level * Math.sin(2 * Math.PI * freq * (h + 1) * t));
             out[at++] = v * fade * 0.6;
         }
     }
@@ -140,7 +140,7 @@ function sampled() {
 function play(data) {
     context ||= new AudioContext();
     context.resume();
-    if (playing) playing.stop();
+    stop();
     const buffer = context.createBuffer(1, data.length, HI);
     buffer.getChannelData(0).set(data);
     const gain = context.createGain();
@@ -148,7 +148,28 @@ function play(data) {
     playing = context.createBufferSource();
     playing.buffer = buffer;
     playing.connect(gain).connect(context.destination);
-    playing.start();
+    const begin = context.currentTime + 0.05;
+    playing.start(begin);
+    draw(); // show the whole sound while it plays
+    movePlayLine(begin);
+}
+
+function stop() {
+    cancelAnimationFrame(frame);
+    if (playing) playing.stop();
+    playing = null;
+}
+
+function movePlayLine(begin) {
+    const canvas = $('graph'), ctx = canvas.getContext('2d');
+    const duration = original.length / HI;
+    const done = Math.max(0, Math.min(1, (context.currentTime - begin) / duration));
+    const left = depth() <= 4 ? 50 : 10;
+    ctx.putImageData(snapshot, 0, 0);
+    ctx.fillStyle = '#e53935';
+    ctx.fillRect(left + done * (canvas.clientWidth - left - 10) - 1.5, 0, 3, canvas.clientHeight);
+    if (done < 1) frame = requestAnimationFrame(() => movePlayLine(begin));
+    else frame = setTimeout(() => { playing = null; draw(); }, 600);
 }
 
 function draw() {
@@ -158,8 +179,9 @@ function draw() {
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
 
-    const seconds = +$('zoom').value / 1000, duration = original.length / HI;
-    const from = +$('start').value / 1000 * (duration - seconds);
+    const duration = original.length / HI, whole = playing || $('zoom').value === $('zoom').max;
+    const seconds = whole ? duration : +$('zoom').value / 1000;
+    const from = whole ? 0 : +$('start').value / 1000 * (duration - seconds);
     const left = depth() <= 4 ? 50 : 10;
     const x = t => left + (t - from) / seconds * (w - left - 10);
     const y = v => h / 2 - v * (h / 2 - 15);
@@ -173,31 +195,59 @@ function draw() {
         }
     }
 
-    ctx.strokeStyle = '#999'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = Math.ceil(from * HI); i < (from + seconds) * HI; i++) ctx.lineTo(x(i / HI), y(original[i]));
-    ctx.stroke();
-
-    const first = Math.ceil(from * rate()), last = Math.ceil((from + seconds) * rate());
-    const count = last - first, codes = [];
-    ctx.strokeStyle = '#32CD32'; ctx.fillStyle = '#1e7b1e'; ctx.lineWidth = 1.5; ctx.beginPath();
-    for (let n = first; n < last; n++) {
-        const v = y(height(sample(n)));
-        ctx.lineTo(x(n / rate()), v); ctx.lineTo(x(Math.min((n + 1) / rate(), from + seconds)), v);
-        if (codes.length < 48) codes.push(sample(n).toString(2).padStart(depth(), '0'));
-    }
-    ctx.stroke();
-    for (let n = first; n < last; n++) {
+    // Draw a run of points; when there are several per pixel, draw each column's full range
+    const trace = (first, last, perSecond, value, stepped) => {
+        const perPixel = (last - first) / (w - left - 10);
         ctx.beginPath();
-        ctx.arc(x(n / rate()), y(height(sample(n))), count > 120 ? 2 : 4, 0, 2 * Math.PI);
-        ctx.fill();
-    }
+        if (perPixel <= 2) {
+            for (let n = first; n < last; n++) {
+                ctx.lineTo(x(n / perSecond), y(value(n)));
+                if (stepped) ctx.lineTo(x(Math.min((n + 1) / perSecond, from + seconds)), y(value(n)));
+            }
+        } else {
+            for (let n = first; n < last;) {
+                const column = Math.floor(x(n / perSecond));
+                let lo = 1, hi = -1;
+                for (; n < last && Math.floor(x(n / perSecond)) === column; n++) {
+                    const v = value(n);
+                    if (v < lo) lo = v;
+                    if (v > hi) hi = v;
+                }
+                ctx.lineTo(column, y(lo)); ctx.lineTo(column, y(hi));
+            }
+        }
+        ctx.stroke();
+    };
 
-    $('zoomText').textContent = `${$('zoom').value} milliseconds (${count} samples)`;
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 2;
+    trace(Math.ceil(from * HI), Math.min(original.length, Math.ceil((from + seconds) * HI)), HI, i => original[i]);
+
+    const first = Math.ceil(from * rate());
+    const last = Math.min(Math.round(duration * rate()), Math.ceil((from + seconds) * rate()));
+    const count = last - first, codes = [];
+    ctx.strokeStyle = '#32CD32'; ctx.fillStyle = '#1e7b1e'; ctx.lineWidth = 1.5;
+    trace(first, last, rate(), n => height(sample(n)), true);
+    if (count <= 600) { // dots only while they can be told apart
+        for (let n = first; n < last; n++) {
+            ctx.beginPath();
+            ctx.arc(x(n / rate()), y(height(sample(n))), count > 120 ? 2 : 4, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+    }
+    for (let n = first; n < last && codes.length < 48; n++) codes.push(sample(n).toString(2).padStart(depth(), '0'));
+    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    $('zoomText').textContent = `${whole ? 'whole sound, ' : ''}${fmt(Math.round(seconds * 1000))} milliseconds (${fmt(count)} samples)`;
     $('startText').textContent = `${from.toFixed(2)} s`;
     $('samples').innerHTML = codes.map(c => `<span>${c}</span>`).join('');
 }
 
+function showWholeSound() {
+    $('zoom').max = $('zoom').value = Math.round(original.length / HI * 1000);
+}
+
 function update() {
+    stop();
     const duration = original.length / HI, r = rate(), d = depth();
     const count = Math.round(r * duration), bits = count * d, bytes = bits / 8;
     $('rateText').textContent = `${fmt(r)} Hz (samples per second)`;
@@ -218,15 +268,17 @@ $('choices').addEventListener('click', e => {
     if (!e.target.dataset.snd) return;
     name = e.target.dataset.snd;
     [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
-    original = build(tunes[name]);
+    original = build(tunes[name], name === 'beep');
+    showWholeSound();
     update();
 });
 ['rate', 'depth'].forEach(id => $(id).addEventListener('input', update));
-['zoom', 'start'].forEach(id => $(id).addEventListener('input', draw));
+['zoom', 'start'].forEach(id => $(id).addEventListener('input', () => { stop(); draw(); }));
 window.addEventListener('resize', draw);
 $('play').addEventListener('click', () => play(sampled()));
 $('playOriginal').addEventListener('click', () => play(original));
-original = build(tunes[name]);
+original = build(tunes[name], name === 'beep');
+showWholeSound();
 update();
 </script>
 </body>
