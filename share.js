@@ -45,7 +45,7 @@ const Stats = (() => {
             ['Accuracy', tries ? `${Math.round(100 * s.right / tries)}%` : '-'],
             ['Best streak', s.best],
             ['Hints used', s.hints],
-            ['Skipped', s.skips],
+            ...(document.querySelector('#skip, #passButton') ? [['Skipped', s.skips]] : []), // only games with a skip button
             ['Second chance questions correct', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None needed']
         ];
         const height = 420 / rows.length;
