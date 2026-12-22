@@ -20,6 +20,7 @@
         .bar { background: #444; color: white; padding: 8px 12px; }
         textarea { display: block; width: 100%; height: 170px; box-sizing: border-box; border: 0; padding: 12px; font: 22px Consolas, monospace; resize: vertical; }
         .status { background: #eee; padding: 6px 12px; font-size: 14px; }
+        .window.binary { margin: 20px auto 0; }
         #meta { font-size: 15px; border: 2px dashed #32CD32; border-radius: 8px; padding: 8px 12px; text-align: left; }
         #meta caption { font-weight: bold; }
         #meta td { padding: 1px 6px; }
@@ -67,6 +68,10 @@
     <p id="warning"></p>
     <div id="chars"></div>
     <div class="sizes" id="sizes"></div>
+    <div class="window binary">
+        <div class="bar">&#128196; message in binary</div>
+        <textarea id="binaryText" readonly aria-label="The message in binary"></textarea>
+    </div>
     <div class="credit">Mr Stanton-Cole</div>
 </div>
 <footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
@@ -103,6 +108,10 @@ function update() {
         bits += 16 * units.length;
         return `<div class="char"><b>${safe(c)}</b>${point}<br>U+${point.toString(16).toUpperCase().padStart(4, '0')}<br>${units.join('<br>')}</div>`;
     }).join('');
+
+    $('binaryText').value = chars.map(c => set === 'ascii'
+        ? bin(table.has(c) ? table.get(c) : 63, 8)
+        : Array.from({ length: c.length }, (_, i) => bin(c.charCodeAt(i), 16)).join(' ')).join(' ');
 
     const bytes = bits / 8, label = set === 'ascii' ? 'Extended ASCII' : 'Unicode';
     const count = `${chars.length} character${chars.length === 1 ? '' : 's'}`;
