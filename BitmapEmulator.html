@@ -20,9 +20,9 @@
         .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
         .controls { flex: 1 1 320px; max-width: 700px; }
         #picture { width: 180px; height: 180px; image-rendering: pixelated; border: 2px solid black; cursor: crosshair; }
-        #mapWrap { width: 100%; max-height: 80vh; overflow: auto; border: 2px solid black; box-sizing: border-box; }
-        #map { display: grid; font-family: monospace; }
-        #map div { display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(128,128,128,0.5); }
+        #mapWrap { width: min(950px, 100%, 85vh); aspect-ratio: 1; margin: 0 auto; overflow: hidden; outline: 2px solid black; }
+        #map { display: grid; font-family: monospace; font-size: 11px; width: max-content; transform-origin: 0 0; }
+        #map div { display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; box-shadow: inset 0 0 0 1px rgba(128,128,128,0.5); }
         #map div.hi { box-shadow: inset 0 0 0 3px red; }
         #info { min-height: 24px; margin: 12px 0; font-size: 18px; }
         .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
@@ -57,9 +57,9 @@
         <div><canvas id="picture"></canvas><br><small>Image preview</small></div>
     </div>
 
-    <h3>Map of bits</h3>
+    <h3 style="margin:8px 0 0">Map of bits</h3>
+    <div id="info" style="margin:6px 0">Point at or tap a pixel to find its binary code.</div>
     <div id="mapWrap"><div id="map"></div></div>
-    <div id="info">Point at or tap a pixel to find its binary code.</div>
 
     <div class="sizes" id="sizes"></div>
 
@@ -122,6 +122,12 @@ const light = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const textColour = c => light(c) > 128 ? 'black' : 'white';
 const binary = (n, bits) => n.toString(2).padStart(bits, '0');
+
+// Codes longer than 5 bits go onto two lines so the pixels stay square
+function wrapped(code, depth) {
+    const b = binary(code, depth), half = Math.ceil(depth / 2);
+    return depth > 5 ? b.slice(0, half) + '<br>' + b.slice(half) : b;
+}
 
 // Median cut: pick up to 2^depth colours that suit the picture
 function makePalette(data, depth) {
@@ -200,7 +206,7 @@ function update() {
     fitMap();
     map.innerHTML = codes.map((code, n) => {
         const c = palette[code];
-        return `<div data-n="${n}" style="background:${css(c)};color:${textColour(c)}">${binary(code, depth)}</div>`;
+        return `<div data-n="${n}" style="background:${css(c)};color:${textColour(c)}"><span>${wrapped(code, depth)}</span></div>`;
     }).join('');
     pixels = map.children;
 
@@ -222,30 +228,23 @@ function update() {
     $('info').textContent = 'Point at or tap a pixel to find its binary code.';
 }
 
-// Stretch the map across the page; scroll only when the codes would not fit
+// Lay the map out at full size, then scale it so the whole picture fits the square
 function fitMap() {
     const size = SIZES[+$('res').value], depth = +$('depth').value;
-    const cell = Math.max(depth * 7 + 6, $('mapWrap').clientWidth / size);
+    const cell = Math.max(24, (depth > 5 ? Math.ceil(depth / 2) : depth) * 7 + 6);
     const map = $('map');
-    map.style.gridTemplateColumns = `repeat(${size}, minmax(${depth * 7 + 6}px, 1fr))`;
-    map.style.gridAutoRows = `${Math.max(22, Math.min(64, cell))}px`;
-    map.style.fontSize = `${Math.max(11, Math.min(20, cell / (depth * 0.7 + 1)))}px`;
-    map.style.minWidth = `${size * (depth * 7 + 6)}px`;
+    map.style.gridTemplateColumns = `repeat(${size}, ${cell}px)`;
+    map.style.gridAutoRows = `${cell}px`;
+    map.style.transform = `scale(${$('mapWrap').clientWidth / (size * cell)})`;
 }
 window.addEventListener('resize', fitMap);
 
-function select(n, scroll) {
+function select(n) {
     const size = SIZES[+$('res').value], depth = +$('depth').value;
     if (selected !== null) pixels[selected].classList.remove('hi');
     selected = n;
     pixels[n].classList.add('hi');
     $('info').innerHTML = `Pixel (column ${n % size + 1}, row ${Math.floor(n / size) + 1}) is stored as <b>${binary(codes[n], depth)}</b>`;
-    if (scroll) {
-        const wrap = $('mapWrap'), cell = pixels[n];
-        const a = cell.getBoundingClientRect(), b = wrap.getBoundingClientRect();
-        wrap.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
-        wrap.scrollTop += a.top - b.top - (b.height - a.height) / 2;
-    }
 }
 
 $('picture').addEventListener('pointermove', pick);
@@ -255,9 +254,9 @@ function pick(e) {
     const clamp = v => Math.min(size - 1, Math.max(0, Math.floor(v)));
     const x = clamp((e.clientX - r.left - 2) / (r.width - 4) * size);
     const y = clamp((e.clientY - r.top - 2) / (r.height - 4) * size);
-    select(y * size + x, true);
+    select(y * size + x);
 }
-$('map').addEventListener('pointerover', e => { if (e.target.dataset.n) select(+e.target.dataset.n, false); });
+$('map').addEventListener('pointerover', e => { const cell = e.target.closest('[data-n]'); if (cell) select(+cell.dataset.n); });
 $('res').addEventListener('input', update);
 $('depth').addEventListener('input', update);
 $('choices').addEventListener('click', e => {
