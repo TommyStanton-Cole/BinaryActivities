@@ -9,13 +9,13 @@ function byteIntro(selector, carrySelector) {
     const style = document.createElement('style');
     style.textContent = `
         .byte-room { margin-top: 78px !important; margin-bottom: 118px !important; }
-        .byte-layer { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; font-family: Arial, sans-serif; transition: opacity 0.6s; }
-        .byte-layer div { position: absolute; box-sizing: border-box; text-align: center; white-space: nowrap; font-weight: bold; animation: byte-pop 0.4s both; }
+        .byte-layer { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; font-family: Arial, sans-serif; transition: opacity 0.9s; }
+        .byte-layer div { position: absolute; box-sizing: border-box; text-align: center; white-space: nowrap; font-weight: bold; animation: byte-pop 0.65s both; }
         .byte-bit { color: #1565c0; font-size: 18px; }
         .byte-carry-room { margin-bottom: 140px !important; }
         .byte-carry { color: #c62828; }
         .byte-carry-ring { border: 5px solid #c62828; border-radius: 6px; }
-        .byte-layer .byte-hop { width: 34px; height: 34px; line-height: 30px; border: 2px solid white; border-radius: 50%; background: #c62828; color: white; font-size: 20px; transition: left 1s ease-in-out, top 1s cubic-bezier(0.5, -0.6, 0.7, 1); }
+        .byte-layer .byte-hop { width: 34px; height: 34px; line-height: 30px; border: 2px solid white; border-radius: 50%; background: #c62828; color: white; font-size: 20px; transition: left 1.6s ease-in-out, top 1.6s cubic-bezier(0.5, -0.6, 0.7, 1); }
         .byte-ring { border: 4px solid #1565c0; border-radius: 6px; }
         .byte-bracket { height: 36px; border: 4px solid; border-top: 0; border-radius: 0 0 10px 10px; font-size: 18px; line-height: 30px; }
         .byte-nibble { color: #d35400; }
@@ -54,8 +54,8 @@ function byteIntro(selector, carrySelector) {
     // 1: every digit is a bit
     caption('Each 0 or 1 is a bit');
     rects.forEach((r, i) => {
-        add('byte-ring', r.left, r.top, r.right - r.left, '', i * 0.18).style.height = `${r.bottom - r.top}px`;
-        add('byte-bit', r.left, r.top - 24, r.right - r.left, 'bit', i * 0.18);
+        add('byte-ring', r.left, r.top, r.right - r.left, '', i * 0.3).style.height = `${r.bottom - r.top}px`;
+        add('byte-bit', r.left, r.top - 24, r.right - r.left, 'bit', i * 0.3);
     });
 
     const timers = [
@@ -63,14 +63,14 @@ function byteIntro(selector, carrySelector) {
         setTimeout(() => {
             caption('4 bits is a nibble');
             [0, 4].forEach(i => add('byte-bracket byte-nibble', rects[i].left, bottom + 6, rects[i + 3].right - rects[i].left, 'nibble'));
-        }, 2400),
+        }, 3900),
         // 3: all of them make a byte
         setTimeout(() => {
             caption('8 bits is a byte');
             add('byte-bracket byte-whole', rects[0].left, bottom + 52, rects[7].right - rects[0].left, 'byte');
-        }, 4600),
-        setTimeout(() => layer.style.opacity = 0, carry ? 12500 : 7200),
-        setTimeout(finish, carry ? 13100 : 7800)
+        }, 7500),
+        setTimeout(() => layer.style.opacity = 0, carry ? 20500 : 11700),
+        setTimeout(finish, carry ? 21400 : 12600)
     ];
     // 4 (addition only): a carry hops out of the left-hand column into the 9th bit
     if (carry) {
@@ -78,13 +78,13 @@ function byteIntro(selector, carrySelector) {
         const x = r.left + scrollX, y = r.top + scrollY;
         timers.push(setTimeout(() => {
             const one = add('byte-hop', (rects[0].left + rects[0].right) / 2 - 17, top + 13, 0, '1');
-            timers.push(setTimeout(() => { one.style.left = `${x + r.width / 2 - 17}px`; one.style.top = `${y - 20}px`; }, 500));
-        }, 6800), setTimeout(() => {
+            timers.push(setTimeout(() => { one.style.left = `${x + r.width / 2 - 17}px`; one.style.top = `${y - 20}px`; }, 800));
+        }, 11000), setTimeout(() => {
             add('byte-carry-ring', x, y, r.width, '').style.height = `${r.height}px`;
             add('byte-carry', x - 10, y + r.height + 6, r.width + 20, 'carry bit');
             const note = add('byte-caption', middle, y + r.height + 36, 0, '');
             note.innerHTML = 'The 9th bit holds the final carry.<br>If it is 1, the answer does not fit in 8 bits: <span class="byte-carry">overflow error</span>';
-        }, 8300));
+        }, 13500));
     }
 
     // a click anywhere skips it
