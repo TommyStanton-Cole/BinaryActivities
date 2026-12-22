@@ -25,7 +25,8 @@
         .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
         .controls { flex: 1 1 320px; max-width: 700px; }
         #graphBox { position: relative; border: 2px solid black; }
-        #scroller { overflow-x: auto; }
+        #scroller { overflow-x: auto; position: relative; }
+        #playLine { position: absolute; top: 0; height: 360px; width: 3px; background: #e53935; }
         #graph { display: block; width: 100%; height: 360px; }
         #levels { position: absolute; left: 0; top: 0; height: 360px; width: 46px; background: white; font: 12px monospace; color: #555; pointer-events: none; }
         #levels span { position: absolute; left: 6px; transform: translateY(-50%); }
@@ -78,11 +79,11 @@
     </div>
 
     <h3>Sample graph</h3>
-    <div id="graphBox"><div id="scroller"><canvas id="graph"></canvas></div><div id="levels"></div></div>
+    <div id="graphBox"><div id="scroller"><canvas id="graph"></canvas><div id="playLine" hidden></div></div><div id="levels"></div></div>
     <p><span style="color:#999">&#9632; original wave</span> &nbsp; <span style="color:#1e7b1e">&#9632; stored samples</span></p>
     <div class="slider">
         <label for="zoom">Time shown: <b id="zoomText"></b></label>
-        <input type="range" id="zoom" min="2" max="1000" value="1000">
+        <input type="range" id="zoom" min="2" max="4000" value="4000">
     </div>
     <div class="slider">
         <label for="start">Move along the sound: <b id="startText"></b></label>
@@ -111,7 +112,7 @@ const tunes = {
     twinkle: [C, C, G, G, A, A].map(f => [f * 2, 0.32]).concat([[G * 2, 0.64]]),
     doorbell: [[E * 2, 0.6], [C * 2, 1.2]]
 };
-let name = 'beep', original, context, playing, snapshot, frame;
+let name = 'beep', original, context, playing, frame;
 
 function build(notes) {
     const total = notes.reduce((t, n) => t + Math.round(n[1] * HI), 0);
@@ -164,46 +165,54 @@ function play(data) {
     playing.connect(gain).connect(context.destination);
     const begin = context.currentTime + 0.05;
     playing.start(begin);
-    draw(); // show the whole sound while it plays
+    if ($('zoom').value !== $('zoom').max) draw(); // show the whole sound while it plays
     movePlayLine(begin);
 }
 
 function stop() {
     cancelAnimationFrame(frame);
+    clearTimeout(frame);
     if (playing) playing.stop();
     playing = null;
+    $('playLine').hidden = true;
 }
 
-// After a sound finishes, put the play line back at the start and scroll back to it
-function rewind() {
-    playing = null;
-    draw();
-    const canvas = $('graph');
-    if ($('zoom').value === $('zoom').max) {
-        canvas.getContext('2d').fillStyle = '#e53935';
-        canvas.getContext('2d').fillRect((depth() <= 4 ? 50 : 10) - 1.5, 0, 3, canvas.clientHeight);
-    }
-    $('scroller').scrollTo({ left: 0, behavior: 'smooth' });
+function setPlayLine(done) {
+    const width = $('graph').clientWidth, left = depth() <= 4 ? 50 : 10;
+    const line = left + done * (width - left - 10);
+    $('playLine').style.left = `${line - 1.5}px`;
+    $('playLine').hidden = false;
+    return line;
 }
 
 function movePlayLine(begin) {
-    const canvas = $('graph'), ctx = canvas.getContext('2d');
-    const duration = original.length / HI;
-    const done = Math.max(0, Math.min(1, (context.currentTime - begin) / duration));
-    const left = depth() <= 4 ? 50 : 10;
-    ctx.putImageData(snapshot, 0, 0);
-    ctx.fillStyle = '#e53935';
-    const line = left + done * (canvas.clientWidth - left - 10);
-    ctx.fillRect(line - 1.5, 0, 3, canvas.clientHeight);
+    const done = Math.max(0, Math.min(1, (context.currentTime - begin) / (original.length / HI)));
+    const line = setPlayLine(done);
     $('scroller').scrollLeft = line - $('scroller').clientWidth / 2; // follow the play line
     if (done < 1) frame = requestAnimationFrame(() => movePlayLine(begin));
-    else frame = setTimeout(rewind, 600);
+    else frame = setTimeout(rewind, 150);
+}
+
+// After a sound finishes, whisk the graph and play line back to the start
+function rewind() {
+    playing = null;
+    if ($('zoom').value !== $('zoom').max) { $('playLine').hidden = true; draw(); return; }
+    setPlayLine(0);
+    const from = $('scroller').scrollLeft, began = performance.now();
+    const step = now => {
+        const t = Math.max(0, Math.min(1, (now - began) / 200));
+        $('scroller').scrollLeft = from * (1 - t);
+        if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
 }
 
 function draw() {
-    const canvas = $('graph'), ratio = window.devicePixelRatio || 1;
-    canvas.style.width = name === 'beep' ? '200%' : '100%'; // the beep gets a double-width, scrolling graph
+    const canvas = $('graph');
+    const wide = name === 'beep' && (playing || $('zoom').value === $('zoom').max);
+    canvas.style.width = wide ? '800%' : '100%'; // the whole beep is spread over a long, scrolling graph
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 32000 / w); // browsers limit how wide a canvas can be
     canvas.width = w * ratio; canvas.height = h * ratio;
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
@@ -257,15 +266,13 @@ function draw() {
     const count = last - first;
     ctx.strokeStyle = '#1faa1f'; ctx.fillStyle = '#146314'; ctx.lineWidth = 2.2;
     trace(first, last, rate(), n => height(sample(n)), true);
-    if (count <= 600) { // dots only while they can be told apart
+    if (count * 6 <= w) { // dots only while they can be told apart
         for (let n = first; n < last; n++) {
             ctx.beginPath();
-            ctx.arc(x(n / rate()), y(height(sample(n))), count > 120 ? 2 : 4, 0, 2 * Math.PI);
+            ctx.arc(x(n / rate()), y(height(sample(n))), count * 12 > w ? 2 : 4, 0, 2 * Math.PI);
             ctx.fill();
         }
     }
-    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
     $('zoomText').textContent = `${whole ? 'whole sound, ' : ''}${fmt(Math.round(seconds * 1000))} milliseconds (${fmt(count)} samples)`;
     $('startText').textContent = `${from.toFixed(2)} s`;
     listSamples(first, last);
