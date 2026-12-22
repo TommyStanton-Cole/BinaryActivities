@@ -197,7 +197,7 @@ function movePlayLine(begin) {
 // After a sound finishes, whisk the graph and play line back to the start
 function rewind() {
     playing = null;
-    if ($('zoom').value !== $('zoom').max) { $('playLine').hidden = true; draw(); return; }
+    if ($('zoom').value !== $('zoom').max) { $('playLine').hidden = true; draw(); $('scroller').scrollLeft = 0; return; }
     setPlayLine(0);
     const from = $('scroller').scrollLeft, began = performance.now();
     const step = now => {
@@ -211,7 +211,7 @@ function rewind() {
 function draw() {
     const canvas = $('graph');
     const wide = name === 'beep' && (playing || $('zoom').value === $('zoom').max);
-    canvas.style.width = wide ? '250%' : '100%'; // the whole beep is spread over a long, scrolling graph
+    canvas.style.width = wide ? '500%' : '200%'; // a long, scrolling graph so the samples are easier to see
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, 32000 / w); // browsers limit how wide a canvas can be
     canvas.width = w * ratio; canvas.height = h * ratio;
