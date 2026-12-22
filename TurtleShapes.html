@@ -158,6 +158,16 @@ function line(indent, ...parts) {
 function input(key, word) {
     const box = document.createElement('input');
     if (word) box.className = 'word';
+    // Python is lowercase: stop phones capitalising, and lower anything that slips through
+    box.setAttribute('autocapitalize', 'none');
+    box.setAttribute('autocorrect', 'off');
+    box.spellcheck = false;
+    box.addEventListener('input', () => {
+        const lower = box.value.toLowerCase(), { selectionStart, selectionEnd } = box;
+        if (box.value === lower) return;
+        box.value = lower;
+        box.setSelectionRange(selectionStart, selectionEnd);
+    });
     // grow to fit a longer sum
     box.addEventListener('input', () => box.classList.remove('bad'));
     box.addEventListener('input', () => box.style.width = box.value.length > (word ? 9 : 4) ? `${box.value.length + 2}ch` : '');
