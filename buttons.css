@@ -16,3 +16,20 @@ button:disabled {
     box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);
     cursor: not-allowed;
 }
+
+/* "Pick one" buttons: a colour each, so they stand apart from the green sliders.
+   The chosen one has a ring round it. */
+#choices button, #sets button {
+    background: var(--own);
+    border-color: var(--own);
+    color: white;
+}
+#choices button.active, #sets button.active {
+    outline: 4px solid #111;
+    outline-offset: 2px;
+}
+#choices button { margin: 5px 9px; }
+#sets button { margin: 5px 9px; }
+[data-pic="sunset"], [data-snd="beep"] { --own: #c75000; }
+[data-pic="face"], [data-snd="twinkle"], [data-set="unicode"] { --own: #7b1fa2; }
+[data-pic="shapes"], [data-snd="doorbell"], [data-set="ascii"] { --own: #1565c0; }
