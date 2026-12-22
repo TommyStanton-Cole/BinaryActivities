@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitmap Emulator</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; }
+        .title { font-size: 44px; font-weight: bold; margin: 20px 0; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        button { padding: 10px 22px; font-size: 18px; margin: 5px; cursor: pointer; border: 2px solid #32CD32; border-radius: 5px; background: white; color: #1e7b1e; }
+        button.active { background: #32CD32; color: white; }
+        .slider { margin: 18px auto; max-width: 520px; font-size: 20px; }
+        .slider input { width: 100%; accent-color: #32CD32; }
+        .views { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; }
+        .view { flex: 1 1 340px; min-width: 0; }
+        #picture { width: 100%; max-width: 384px; aspect-ratio: 1; image-rendering: pixelated; border: 2px solid black; cursor: crosshair; }
+        #mapWrap { max-width: 384px; aspect-ratio: 1; overflow: auto; border: 2px solid black; margin: 0 auto; }
+        #map { display: grid; width: max-content; font-family: monospace; font-size: 12px; }
+        #map div { height: 24px; line-height: 24px; box-shadow: inset 0 0 0 1px rgba(128,128,128,0.5); }
+        #map div.hi { box-shadow: inset 0 0 0 3px red; }
+        #info { min-height: 24px; margin: 12px 0; font-size: 18px; }
+        .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
+        #palette { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 160px; overflow: auto; }
+        #palette span { font-family: monospace; font-size: 12px; padding: 5px; border: 1px solid #888; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="title">Bitmap Emulator</div>
+    <p>Change the resolution and colour depth. Watch the picture, the bits and the file size.</p>
+
+    <div id="choices">
+        <button data-pic="sunset" class="active">Sunset</button>
+        <button data-pic="face">Smiley</button>
+        <button data-pic="shapes">Shapes</button>
+    </div>
+
+    <div class="slider">
+        <label for="res">Resolution: <b id="resText"></b></label>
+        <input type="range" id="res" min="0" max="5" value="2">
+    </div>
+    <div class="slider">
+        <label for="depth">Colour depth: <b id="depthText"></b></label>
+        <input type="range" id="depth" min="1" max="8" value="2">
+    </div>
+
+    <div class="views">
+        <div class="view"><h3>Image</h3><canvas id="picture"></canvas></div>
+        <div class="view"><h3>Map of bits</h3><div id="mapWrap"><div id="map"></div></div></div>
+    </div>
+    <div id="info">Point at or tap a pixel to find its binary code.</div>
+
+    <div class="sizes" id="sizes"></div>
+
+    <h3>Colour palette</h3>
+    <div id="palette"></div>
+    <p id="paletteNote"></p>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+
+<script>
+const SIZES = [4, 8, 16, 32, 48, 64];
+const SRC = 192; // divides exactly by every size above
+const $ = id => document.getElementById(id);
+const source = document.createElement('canvas');
+source.width = source.height = SRC;
+const sctx = source.getContext('2d', { willReadFrequently: true });
+let picName = 'sunset', pixels = [], codes = [], palette = [], selected = null;
+const cache = {};
+
+function circle(x, y, r, colour) {
+    sctx.fillStyle = colour;
+    sctx.beginPath(); sctx.arc(x, y, r, 0, Math.PI * 2); sctx.fill();
+}
+function gradient(y1, y2, a, b) {
+    const g = sctx.createLinearGradient(0, y1, 0, y2);
+    g.addColorStop(0, a); g.addColorStop(1, b);
+    return g;
+}
+const drawings = {
+    sunset() {
+        sctx.fillStyle = gradient(0, 130, '#24245e', '#ff9a3c'); sctx.fillRect(0, 0, SRC, SRC);
+        circle(96, 112, 40, '#ffe45c');
+        sctx.fillStyle = gradient(120, SRC, '#2f7fb5', '#08243d'); sctx.fillRect(0, 120, SRC, 72);
+        sctx.fillStyle = '#163d20';
+        sctx.beginPath(); sctx.moveTo(0, 90); sctx.lineTo(72, 130); sctx.lineTo(0, 150); sctx.fill();
+    },
+    face() {
+        sctx.fillStyle = '#4aa3ff'; sctx.fillRect(0, 0, SRC, SRC);
+        circle(96, 96, 80, '#ffd93b');
+        circle(66, 72, 13, '#222'); circle(126, 72, 13, '#222');
+        sctx.strokeStyle = '#b3261e'; sctx.lineWidth = 12;
+        sctx.beginPath(); sctx.arc(96, 98, 46, 0.15 * Math.PI, 0.85 * Math.PI); sctx.stroke();
+    },
+    shapes() {
+        sctx.fillStyle = 'white'; sctx.fillRect(0, 0, SRC, SRC);
+        sctx.fillStyle = '#e53935'; sctx.fillRect(16, 16, 72, 72);
+        circle(140, 54, 40, '#1e88e5');
+        sctx.fillStyle = '#43a047';
+        sctx.beginPath(); sctx.moveTo(52, 102); sctx.lineTo(96, 176); sctx.lineTo(8, 176); sctx.fill();
+        const g = sctx.createLinearGradient(104, 0, 184, 0);
+        ['#8e24aa', '#fb8c00', '#fdd835'].forEach((c, i) => g.addColorStop(i / 2, c));
+        sctx.fillStyle = g; sctx.fillRect(104, 104, 80, 72);
+    }
+};
+
+const light = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+const textColour = c => light(c) > 128 ? 'black' : 'white';
+const binary = (n, bits) => n.toString(2).padStart(bits, '0');
+
+// Median cut: pick up to 2^depth colours that suit the picture
+function makePalette(data, depth) {
+    if (depth === 1) return [[0, 0, 0], [255, 255, 255]];
+    const all = [];
+    for (let i = 0; i < data.length; i += 4) all.push([data[i], data[i + 1], data[i + 2]]);
+    const measure = list => {
+        let channel = 0, range = 0;
+        for (let c = 0; c < 3; c++) {
+            let lo = 255, hi = 0;
+            for (const p of list) { if (p[c] < lo) lo = p[c]; if (p[c] > hi) hi = p[c]; }
+            if (hi - lo > range) { range = hi - lo; channel = c; }
+        }
+        return { list, channel, range, score: range * Math.sqrt(list.length) };
+    };
+    const boxes = [measure(all)];
+    while (boxes.length < 2 ** depth) {
+        boxes.sort((a, b) => b.score - a.score);
+        const box = boxes[0];
+        if (box.range === 0) break;
+        const { list, channel } = box;
+        list.sort((a, b) => a[channel] - b[channel]);
+        // split at the colour change nearest the middle
+        let cut = list.length >> 1;
+        while (cut < list.length && list[cut][channel] === list[cut - 1][channel]) cut++;
+        if (cut === list.length) {
+            cut = list.length >> 1;
+            while (list[cut][channel] === list[cut - 1][channel]) cut--;
+        }
+        boxes.splice(0, 1, measure(list.slice(0, cut)), measure(list.slice(cut)));
+    }
+    return boxes.map(b => [0, 1, 2].map(c => Math.round(b.list.reduce((s, p) => s + p[c], 0) / b.list.length)))
+        .sort((a, b) => light(a) - light(b));
+}
+
+function nearest(p) {
+    let best = 0, bestD = Infinity;
+    palette.forEach((q, i) => {
+        const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+        if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+}
+
+function update() {
+    const size = SIZES[+$('res').value], depth = +$('depth').value;
+    selected = null;
+    sctx.clearRect(0, 0, SRC, SRC);
+    drawings[picName]();
+    const data = sctx.getImageData(0, 0, SRC, SRC).data;
+    palette = cache[picName + depth] ||= makePalette(data, depth);
+
+    // Each pixel is the average of a block of the original drawing
+    const block = SRC / size;
+    codes = []; pixels = [];
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const sum = [0, 0, 0];
+            for (let j = 0; j < block; j++) for (let i = 0; i < block; i++) {
+                const o = ((y * block + j) * SRC + x * block + i) * 4;
+                for (let c = 0; c < 3; c++) sum[c] += data[o + c];
+            }
+            codes.push(nearest(sum.map(v => v / (block * block))));
+        }
+    }
+
+    const canvas = $('picture');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    codes.forEach((code, n) => {
+        ctx.fillStyle = css(palette[code]);
+        ctx.fillRect(n % size, Math.floor(n / size), 1, 1);
+    });
+
+    const map = $('map');
+    map.style.gridTemplateColumns = `repeat(${size}, ${Math.max(24, depth * 8 + 6, 380 / size)}px)`;
+    map.innerHTML = codes.map((code, n) => {
+        const c = palette[code];
+        return `<div data-n="${n}" style="background:${css(c)};color:${textColour(c)}">${binary(code, depth)}</div>`;
+    }).join('');
+    pixels = map.children;
+
+    const total = size * size, bits = total * depth, bytes = bits / 8;
+    const fmt = n => n.toLocaleString('en-GB', { maximumFractionDigits: 3 });
+    $('resText').textContent = `${size} × ${size} = ${fmt(total)} pixels`;
+    $('depthText').textContent = `${depth} bit${depth > 1 ? 's' : ''} = ${2 ** depth} colours`;
+    $('sizes').innerHTML = `<b>File size = width × height × colour depth</b><br>
+        ${size} × ${size} × ${depth} = <b>${fmt(bits)} bits</b><br>
+        ${fmt(bits)} ÷ 8 = <b>${fmt(bytes)} bytes</b><br>
+        ${fmt(bytes)} ÷ 1,000 = <b>${fmt(bytes / 1000)} KB</b><br>
+        <small>This is the image data only. A real file is larger because it also stores metadata.</small>`;
+
+    $('palette').innerHTML = palette.map((c, i) =>
+        `<span style="background:${css(c)};color:${textColour(c)}">${binary(i, depth)}</span>`).join('');
+    $('paletteNote').textContent = palette.length < 2 ** depth
+        ? `This picture only needs ${palette.length} of the ${2 ** depth} possible colours, but every pixel still uses ${depth} bits.`
+        : '';
+    $('info').textContent = 'Point at or tap a pixel to find its binary code.';
+}
+
+function select(n, scroll) {
+    const size = SIZES[+$('res').value], depth = +$('depth').value;
+    if (selected !== null) pixels[selected].classList.remove('hi');
+    selected = n;
+    pixels[n].classList.add('hi');
+    $('info').innerHTML = `Pixel (column ${n % size + 1}, row ${Math.floor(n / size) + 1}) is stored as <b>${binary(codes[n], depth)}</b>`;
+    if (scroll) {
+        const wrap = $('mapWrap'), cell = pixels[n];
+        const a = cell.getBoundingClientRect(), b = wrap.getBoundingClientRect();
+        wrap.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+        wrap.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+    }
+}
+
+$('picture').addEventListener('pointermove', pick);
+$('picture').addEventListener('pointerdown', pick);
+function pick(e) {
+    const size = SIZES[+$('res').value], r = $('picture').getBoundingClientRect();
+    const clamp = v => Math.min(size - 1, Math.max(0, Math.floor(v)));
+    const x = clamp((e.clientX - r.left - 2) / (r.width - 4) * size);
+    const y = clamp((e.clientY - r.top - 2) / (r.height - 4) * size);
+    select(y * size + x, true);
+}
+$('map').addEventListener('pointerover', e => { if (e.target.dataset.n) select(+e.target.dataset.n, false); });
+$('res').addEventListener('input', update);
+$('depth').addEventListener('input', update);
+$('choices').addEventListener('click', e => {
+    if (!e.target.dataset.pic) return;
+    picName = e.target.dataset.pic;
+    [...$('choices').children].forEach(b => b.classList.toggle('active', b === e.target));
+    update();
+});
+update();
+</script>
+</body>
+</html>
