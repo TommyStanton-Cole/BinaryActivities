@@ -9,6 +9,7 @@ const Stats = (() => {
         [400, '🤖', 'Cyborg'], [500, '🧙', 'Binary Wizard'], [750, '🦄', 'Mythical Byte'], [1000, '🌌', 'Ruler of the Motherboard']];
     let reached = -1; // the highest award so far
     const BONUS_EVERY = 4; // correct answers between bonus rounds
+    let recent = []; // points from the last five correct answers
 
     function popup(title, line, colour, stay = false) {
         let stack = document.getElementById('popups');
@@ -76,10 +77,14 @@ const Stats = (() => {
         // you have had a wrong go (so the red boxes cannot be used to farm points). Returns the new score.
         right(times = 1) { // times: harder Turtle levels are worth double or quadruple
             s.right++;
-            s.score += (goes ? 0 : helped ? 5 : 10) * times;
+            const earned = (goes ? 0 : helped ? 5 : 10) * times;
+            s.score += earned;
+            recent = [...recent, earned].slice(-5);
             s.streak = helped ? 0 : s.streak + 1;
             s.best = Math.max(s.best, s.streak);
-            if (s.streak && streak(s.streak, 5)) s.score += 5;
+            // Turtle's streak bonus is the average of those five, so harder shapes give a bigger one
+            const bonus = window.averageBonus ? Math.round(recent.reduce((a, b) => a + b, 0) / 5) : 5;
+            if (s.streak && streak(s.streak, bonus)) s.score += bonus;
             helped = false;
             goes = 0;
             level(s.score);

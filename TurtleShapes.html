@@ -294,6 +294,7 @@ function newShape() {
 
 const showScore = () => $('score').textContent = `Score: ${score}`;
 const WORTH = { easy: 1, medium: 2, hard: 4 }; // times the 10 points other games give
+window.averageBonus = true; // see share.js
 let solved = false; // this shape has been matched exactly
 
 // ---- How close is it? ----------------------------------------------------
