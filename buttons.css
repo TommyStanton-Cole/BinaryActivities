@@ -1,0 +1,18 @@
+/* The raised "pressable" look for every button, matching the Activity Menu */
+button, .share a, .home-button img {
+    border-radius: 10px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.2s;
+}
+button:hover:not(:disabled), .share a:hover, .home-button img:hover {
+    filter: brightness(1.08);
+}
+button:active:not(:disabled), .share a:active, .home-button img:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+/* greyed-out buttons sit flat */
+button:disabled {
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+    cursor: not-allowed;
+}
