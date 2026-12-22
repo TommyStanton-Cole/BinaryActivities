@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexadecimal Conversion</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; }
+        .title { font-size: 44px; font-weight: bold; margin: 20px 0; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        button { padding: 10px 22px; font-size: 18px; margin: 5px; cursor: pointer; border: 2px solid #32CD32; border-radius: 5px; background: white; color: #1e7b1e; }
+        button.active { background: #32CD32; color: white; }
+        .header { display: flex; justify-content: space-between; font-size: 32px; }
+        .question { font-size: 72px; font-family: monospace; font-weight: bold; margin: 15px; background: #FFFDD0; border: 2px solid black; display: inline-block; padding: 5px 30px; }
+        .answer { font-size: 24px; margin: 12px; }
+        .answer input { font-size: 28px; width: 220px; text-align: center; border: 2px solid black; border-radius: 5px; }
+        input.right { background: #d4edda; border-color: #28a745; }
+        input.wrong { background: #f8d7da; border-color: #dc3545; }
+        .main { background: #32CD32; color: white; font-size: 24px; }
+        .hint { background: #FFA500; border-color: #FFA500; color: white; font-size: 24px; }
+        #feedback { font-size: 24px; font-weight: bold; min-height: 32px; }
+        #help { font-size: 20px; line-height: 1.7; }
+        .flash { position: absolute; inset: 0; z-index: 999; display: none; pointer-events: none; border-radius: 10px; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="flash" id="flash"></div>
+    <div class="title">Hexadecimal Conversion</div>
+    <div class="header"><div id="score">Score: 0</div><div id="timer">Time: 00:00</div></div>
+    <p>Convert this hexadecimal number into <b>8-bit binary</b> and <b>denary</b>.</p>
+    <div class="question" id="question"></div>
+    <form id="form" autocomplete="off">
+        <div class="answer"><label>Binary: <input id="binary" maxlength="9" inputmode="numeric"></label></div>
+        <div class="answer"><label>Denary: <input id="denary" maxlength="3" inputmode="numeric"></label></div>
+        <button type="submit" class="main">Submit</button>
+        <button type="button" class="hint" id="hint"></button>
+        <button type="button" id="skip">Skip</button>
+    </form>
+    <div id="feedback" role="status"></div>
+    <div id="help"></div>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const correctSound = new Audio('success.wav'), incorrectSound = new Audio('incorrect.wav');
+const start = Date.now();
+let number, score = 0, hints = 5, minutesPaid = 0, hinted = false;
+
+const hex = () => number.toString(16).toUpperCase().padStart(2, '0');
+
+function next() {
+    const last = number;
+    do number = Math.floor(Math.random() * 256); while (number === last);
+    hinted = false;
+    $('question').textContent = hex();
+    $('help').innerHTML = '';
+    for (const id of ['binary', 'denary']) { $(id).value = ''; $(id).className = ''; }
+    $('binary').focus();
+}
+
+function flash(colour) {
+    $('flash').style.background = colour;
+    $('flash').style.display = 'block';
+    setTimeout(() => $('flash').style.display = 'none', 500);
+}
+
+function play(sound) {
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+}
+
+const showHintCount = () => $('hint').textContent = `Hint (${hints})`;
+
+$('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const b = $('binary').value.replace(/\s/g, ''), d = $('denary').value.trim();
+    const binaryOk = /^[01]{8}$/.test(b) && parseInt(b, 2) === number;
+    const denaryOk = /^\d+$/.test(d) && Number(d) === number;
+    $('binary').className = binaryOk ? 'right' : 'wrong';
+    $('denary').className = denaryOk ? 'right' : 'wrong';
+    if (binaryOk && denaryOk) {
+        $('score').textContent = `Score: ${++score}`;
+        $('feedback').textContent = `Correct! ${hex()} = ${number.toString(2).padStart(8, '0')} = ${number}`;
+        play(correctSound); flash('rgba(0,255,0,0.4)');
+        next();
+    } else {
+        $('feedback').textContent = binaryOk ? 'Binary is right. Check the denary.'
+            : denaryOk ? 'Denary is right. Check the binary.' : 'Not yet. Try again.';
+        play(incorrectSound); flash('rgba(255,0,0,0.4)');
+    }
+});
+
+$('hint').addEventListener('click', () => {
+    if (hinted || hints < 1) return;
+    hinted = true; hints--; showHintCount();
+    const [a, b] = [...hex()];
+    $('help').innerHTML = `Split it into two nibbles. Use the columns <b>8 4 2 1</b> for each.<br>
+        ${a} is worth <b>${parseInt(a, 16)}</b> and ${b} is worth <b>${parseInt(b, 16)}</b>.<br>
+        Denary = (first digit &times; 16) + second digit`;
+});
+
+$('skip').addEventListener('click', () => {
+    $('feedback').textContent = `${hex()} was ${number.toString(2).padStart(8, '0')} = ${number}`;
+    next();
+});
+
+setInterval(() => {
+    const t = Math.floor((Date.now() - start) / 1000);
+    $('timer').textContent = `Time: ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    // one extra hint every minute, as in the other games
+    if (Math.floor(t / 60) > minutesPaid) { minutesPaid++; hints++; showHintCount(); }
+}, 1000);
+
+showHintCount();
+next();
+</script>
+</body>
+</html>
