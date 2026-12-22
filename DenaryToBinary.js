@@ -77,16 +77,12 @@ function hint_button() {
 
 // Update the helper total
 function updateHelperTotal() {
-    if (hints > 0) {
-        const bits = [...document.getElementById("answer").children].map(div => parseInt(div.innerText));
-        const helperRow = [128, 64, 32, 16, 8, 4, 2, 1];
-        const remainder = denaryNumber - bits.reduce((sum, bit, index) => sum + bit * helperRow[index], 0);
-        document.getElementById("feedback").innerText = `Current Remainder: ${remainder}`;
-        hintActive = true; // Hint is now active
-        updateHintButton();
-    } else {
-        document.getElementById("feedback").innerText = "No hints left!";
-    }
+    const bits = [...document.getElementById("answer").children].map(div => parseInt(div.innerText));
+    const helperRow = [128, 64, 32, 16, 8, 4, 2, 1];
+    const remainder = denaryNumber - bits.reduce((sum, bit, index) => sum + bit * helperRow[index], 0);
+    document.getElementById("feedback").innerText = `Current Remainder: ${remainder}`;
+    hintActive = true; // Hint is now active
+    updateHintButton();
 }
 
 // Update hint button
@@ -119,7 +115,7 @@ function submitAnswer() {
         score--;
         shownMistakes = true;
         document.getElementById("score").innerText = `Score: ${score}`;
-        document.getElementById("feedback").innerText = "Incorrect! You can try again in 5 seconds.";
+        document.getElementById("feedback").innerText = "Incorrect! You can try again in 10 seconds.";
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         setTimeout(() => highlightMistakes(studentAnswer), 0);
@@ -127,7 +123,7 @@ function submitAnswer() {
         setTimeout(() => {
             submitButton.disabled = false; // Re-enable after penalty
             document.getElementById("feedback").innerText = "You can try again now."; // Update feedback
-        }, 5000); // 5-second penalty
+        }, 10000); // 10-second penalty
     }
 }
 
