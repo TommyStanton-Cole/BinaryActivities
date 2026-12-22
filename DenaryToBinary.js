@@ -5,6 +5,7 @@ let startTime = Date.now();
 let denaryNumber, correctBinary;
 let hintActive = false;
 let shownMistakes = false; // True once this question's answer has been marked in red
+let penaltyLeft = 0; // Seconds until Submit can be used again
 let lastHintAwardTime = startTime; // Track last hint award time
 let hintawards = 5;
 
@@ -82,6 +83,7 @@ function updateHelperTotal() {
     const remainder = denaryNumber - bits.reduce((sum, bit, index) => sum + bit * helperRow[index], 0);
     document.getElementById("feedback").innerText = `Current Remainder: ${remainder}`;
     hintActive = true; // Hint is now active
+    if (penaltyLeft > 0) showPenalty(); // Keep the countdown on screen too
     updateHintButton();
 }
 
@@ -115,16 +117,35 @@ function submitAnswer() {
         score--;
         shownMistakes = true;
         document.getElementById("score").innerText = `Score: ${score}`;
-        document.getElementById("feedback").innerText = "Incorrect! You can try again in 10 seconds.";
         incorrectSound.currentTime = 0;
         incorrectSound.play();
         setTimeout(() => highlightMistakes(studentAnswer), 0);
         submitButton.disabled = true; // Disable submit button
-        setTimeout(() => {
-            submitButton.disabled = false; // Re-enable after penalty
-            document.getElementById("feedback").innerText = "You can try again now."; // Update feedback
-        }, 10000); // 10-second penalty
+        penaltyLeft = 10; // 10-second penalty
+        showPenalty();
+        const countdown = setInterval(() => {
+            penaltyLeft--;
+            if (penaltyLeft > 0) {
+                showPenalty();
+            } else {
+                clearInterval(countdown);
+                submitButton.disabled = false; // Re-enable after penalty
+                document.getElementById("feedback").innerText = "You can try again now."; // Update feedback
+            }
+        }, 1000);
     }
+}
+
+// Live countdown message, with the remainder underneath if a hint is in use
+function showPenalty() {
+    let message = `Incorrect! You can try again in ${penaltyLeft} second${penaltyLeft === 1 ? "" : "s"}.`;
+    if (hintActive) {
+        const helperRow = [128, 64, 32, 16, 8, 4, 2, 1];
+        const total = [...document.getElementById("answer").children]
+            .reduce((sum, div, index) => sum + parseInt(div.innerText) * helperRow[index], 0);
+        message += `\nCurrent Remainder: ${denaryNumber - total}`;
+    }
+    document.getElementById("feedback").innerText = message;
 }
 
 // Highlight mistakes
