@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Explosion Test Lab</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #081a33; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 560px; margin: 0 auto; background: white; border-radius: 10px; padding: 24px; position: relative; }
+        h1 { margin: 40px 0 16px; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        #tiers button { display: block; width: 100%; margin: 10px 0; padding: 14px; font-size: 20px; cursor: pointer; border: 2px solid #1565c0; border-radius: 6px; background: white; color: #1565c0; }
+    </style>
+    <link rel="stylesheet" href="buttons.css">
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a draggable="false" href="index.html"><img draggable="false" src="home.png" alt="Home"></a></div>
+    <h1>🧪 Explosion Test Lab</h1>
+    <p id="still" hidden><b>This device is set to reduce motion, so the explosions are switched off.</b></p>
+    <div id="tiers"></div>
+</div>
+<script src="boom.js"></script>
+<script>
+['✔️ Correct answer', '🥉 Bronze', '🥈 Silver', '🥇 Gold', '💎 Platinum', '🤖 Cyborg', '🧙 Binary Wizard', '🦄 Mythical Byte', '🌌 Ruler of the Motherboard']
+    .forEach((name, tier) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = name;
+        button.addEventListener('click', () => Boom.fire(tier));
+        document.getElementById('tiers').append(button);
+    });
+document.getElementById('still').hidden = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+</script>
+</body>
+</html>

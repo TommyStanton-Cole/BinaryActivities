@@ -47,22 +47,9 @@
         for every fifth unaided answer in a row. After a wrong answer, correcting it earns nothing, and a second wrong
         answer on the same question costs 5 points. Scores never go below 0.
         A wrong answer opens a guided walkthrough of that question, and every fourth correct answer brings a bonus question worth
-        10 extra points if answered first time. Awards run from Bronze (50) and Silver (100) up to Ruler of the Motherboard (1,000).
+        10 extra points if answered first time. Awards run from Bronze (50) and Silver (100) up to Ruler of the <span id="bit" style="user-select:none;touch-action:manipulation">Motherboard</span> (1,000).
         Turtle Shapes follows the same rules, scoring only for an exact match: Easy 10, Medium 20 (double) and Hard 40 (quadruple) points.
         Its bonus for every fifth in a row is the average points of those five shapes.</p>
-
-        <p>Each award sets off a bigger binary explosion than the last. Try them:</p>
-        <p>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(0)">Correct answer</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(1)">🥉 Bronze</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(2)">🥈 Silver</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(3)">🥇 Gold</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(4)">💎 Platinum</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(5)">🤖 Cyborg</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(6)">🧙 Binary Wizard</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(7)">🦄 Mythical Byte</button>
-            <button type="button" style="font-size:16px;padding:8px 12px;margin:4px 2px" onclick="Boom.fire(8)">🌌 Ruler of the Motherboard</button>
-        </p>
 
         <h2>Collecting Results</h2>
         <p>The four number games and Turtle Shapes have a <b>Share results</b> button. Pupils type their name, press
@@ -88,6 +75,14 @@ try { box.checked = localStorage.getItem('showFlashubit') === 'yes'; } catch {}
 box.addEventListener('change', () => { try { localStorage.setItem('showFlashubit', box.checked ? 'yes' : 'no'); } catch {} });
 </script>
 <script src="background.js" defer></script>
-<script src="boom.js"></script>
+<script>
+// 8 bits make a byte: tap the word 8 times for the explosion test page
+let taps = 0, pause;
+document.getElementById('bit').addEventListener('click', () => {
+    clearTimeout(pause);
+    pause = setTimeout(() => taps = 0, 1500);
+    if (++taps === 8) { taps = 0; location.href = 'boom-lab.html'; }
+});
+</script>
 </body>
 </html>
