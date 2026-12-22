@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text in Binary</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 1800px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; }
+        .title { font-size: 44px; font-weight: bold; margin: 20px 0; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        button { padding: 10px 22px; font-size: 18px; margin: 5px; cursor: pointer; border: 2px solid #32CD32; border-radius: 5px; background: white; color: #1e7b1e; }
+        button.active { background: #32CD32; color: white; }
+        .top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; margin-top: 15px; }
+        .window { flex: 1 1 320px; max-width: 700px; border: 2px solid #444; border-radius: 8px; overflow: hidden; text-align: left; }
+        .bar { background: #444; color: white; padding: 8px 12px; }
+        textarea { display: block; width: 100%; height: 170px; box-sizing: border-box; border: 0; padding: 12px; font: 22px Consolas, monospace; resize: vertical; }
+        .status { background: #eee; padding: 6px 12px; font-size: 14px; }
+        #meta { font-size: 15px; border: 2px dashed #32CD32; border-radius: 8px; padding: 8px 12px; text-align: left; }
+        #meta caption { font-weight: bold; }
+        #meta td { padding: 1px 6px; }
+        #chars { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 420px; overflow: auto; }
+        .char { border: 2px solid #32CD32; border-radius: 6px; padding: 6px 10px; min-width: 90px; font-family: monospace; font-size: 15px; line-height: 1.5; }
+        .char b { display: block; font-size: 28px; min-height: 42px; }
+        .char.missing { border-color: #dc3545; background: #f8d7da; }
+        #warning { color: #b3261e; font-weight: bold; }
+        .sizes { background: #FFFDD0; border: 2px solid black; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 20px; line-height: 1.7; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="title">Text in Binary</div>
+    <p>Type into the text file. See the code each character is stored as, and the file size.</p>
+
+    <div id="sets">
+        <button data-set="ascii" class="active">Extended ASCII (8 bits)</button>
+        <button data-set="unicode">Unicode (16 bits or more)</button>
+    </div>
+    <div id="add">Try adding:
+        <button>é</button><button>€</button><button>Ω</button><button>中</button><button>😀</button>
+    </div>
+
+    <div class="top">
+        <div class="window">
+            <div class="bar">&#128196; message.txt</div>
+            <textarea id="text" maxlength="500" spellcheck="false" aria-label="Contents of message.txt">Hello World!</textarea>
+            <div class="status" id="status"></div>
+        </div>
+        <table id="meta">
+            <caption>Metadata (about the file)</caption>
+            <tr><td>File name</td><td>message.txt</td></tr>
+            <tr><td>File type</td><td>Plain text (.txt)</td></tr>
+            <tr><td>Character set</td><td id="mSet"></td></tr>
+            <tr><td>Size</td><td id="mSize"></td></tr>
+            <tr><td>Date created</td><td>22/12/2026 16:00</td></tr>
+            <tr><td>Author</td><td>A. Student</td></tr>
+        </table>
+    </div>
+
+    <h3>What is stored</h3>
+    <p id="warning"></p>
+    <div id="chars"></div>
+    <div class="sizes" id="sizes"></div>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+// Extended ASCII here means the Windows-1252 table: code number for each character
+const table = new Map();
+const decoder = new TextDecoder('windows-1252');
+for (let n = 0; n < 256; n++) {
+    const ch = decoder.decode(new Uint8Array([n]));
+    if (n < 128 || n > 159 || ch.charCodeAt(0) !== n) table.set(ch, n);
+}
+let set = 'ascii';
+
+const bin = (n, bits) => n.toString(2).padStart(bits, '0');
+const names = { ' ': 'space', '\n': 'new line', '\t': 'tab' };
+const safe = c => names[c] || c.replace('&', '&amp;').replace('<', '&lt;');
+
+function update() {
+    const chars = [...$('text').value];
+    let bits = 0, missing = 0;
+    $('chars').innerHTML = chars.map(c => {
+        if (set === 'ascii') {
+            const found = table.has(c), n = found ? table.get(c) : 63;
+            bits += 8;
+            if (!found) missing++;
+            return `<div class="char${found ? '' : ' missing'}"><b>${safe(c)}</b>${found ? '' : 'saved as ?<br>'}${n}<br>${bin(n, 8)}</div>`;
+        }
+        const point = c.codePointAt(0);
+        const units = Array.from({ length: c.length }, (_, i) => bin(c.charCodeAt(i), 16));
+        bits += 16 * units.length;
+        return `<div class="char"><b>${safe(c)}</b>${point}<br>U+${point.toString(16).toUpperCase().padStart(4, '0')}<br>${units.join('<br>')}</div>`;
+    }).join('');
+
+    const bytes = bits / 8, label = set === 'ascii' ? 'Extended ASCII' : 'Unicode';
+    const count = `${chars.length} character${chars.length === 1 ? '' : 's'}`;
+    $('status').textContent = `${count} | ${label}`;
+    $('mSet').textContent = label;
+    $('mSize').textContent = `${bytes} bytes`;
+    $('warning').textContent = missing ? `${missing} character${missing > 1 ? 's are' : ' is'} not in Extended ASCII, so cannot be saved correctly. Try Unicode.` : '';
+
+    const extra = bits / 16 - chars.length; // characters needing a second 16-bit group
+    const working = set === 'ascii'
+        ? `${chars.length} &times; 8 = <b>${bits} bits</b>`
+        : extra > 0
+            ? `(${chars.length - extra} &times; 16) + (${extra} &times; 32) = <b>${bits} bits</b>`
+            : `${chars.length} &times; 16 = <b>${bits} bits</b>`;
+    $('sizes').innerHTML = `<b>File size = number of characters &times; bits per character</b><br>
+        ${working}<br>
+        ${bits} &divide; 8 = <b>${bytes} bytes</b><br>
+        ${bytes} &divide; 1,000 = <b>${bytes / 1000} KB</b><br>
+        <small>${set === 'ascii'
+            ? 'Extended ASCII has 256 codes. This page uses the Windows-1252 version.'
+            : 'This page stores Unicode in groups of 16 bits (UTF-16). Many real .txt files use UTF-8, where sizes differ.'}
+        Metadata is not included.</small>`;
+}
+
+$('text').addEventListener('input', update);
+$('sets').addEventListener('click', e => {
+    if (!e.target.dataset.set) return;
+    set = e.target.dataset.set;
+    [...$('sets').children].forEach(b => b.classList.toggle('active', b === e.target));
+    update();
+});
+$('add').addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    const box = $('text');
+    if (box.value.length + e.target.textContent.length > box.maxLength) return;
+    box.setRangeText(e.target.textContent, box.selectionStart, box.selectionEnd, 'end');
+    update();
+});
+update();
+</script>
+</body>
+</html>
