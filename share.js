@@ -45,20 +45,17 @@ const Stats = (() => {
         setTimeout(go, stay ? 8000 : 2600);
     }
 
-    // a page can ask for bigger targets (turtle shapes are worth more)
-    const scale = () => window.awardScale || 1;
-
     function level(score) {
         let now = reached;
-        while (now + 1 < AWARDS.length && score >= AWARDS[now + 1][0] * scale()) now++;
+        while (now + 1 < AWARDS.length && score >= AWARDS[now + 1][0]) now++;
         if (now === reached) return;
         reached = now;
         showLevel();
         const [, icon, name] = AWARDS[now], after = AWARDS[now + 1];
-        popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0] * scale()} points` : 'Well done! You have reached the very top!', '#6f42c1', true);
+        popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0]} points` : 'Well done! You have reached the very top!', '#6f42c1', true);
     }
 
-    const levelName = () => reached < 0 ? `Bronze at ${AWARDS[0][0] * scale()}` : `${AWARDS[reached][1]} ${AWARDS[reached][2]}`;
+    const levelName = () => reached < 0 ? `Bronze at ${AWARDS[0][0]}` : `${AWARDS[reached][1]} ${AWARDS[reached][2]}`;
 
     // the badge beside the score
     function showLevel() {
@@ -77,9 +74,9 @@ const Stats = (() => {
     const api = {
         // 10 points on your own, 5 with a hint, 5 extra for every fifth in a row, and nothing once
         // you have had a wrong go (so the red boxes cannot be used to farm points). Returns the new score.
-        right() {
+        right(times = 1) { // times: harder Turtle levels are worth double or quadruple
             s.right++;
-            s.score += goes ? 0 : helped ? 5 : 10;
+            s.score += (goes ? 0 : helped ? 5 : 10) * times;
             s.streak = helped ? 0 : s.streak + 1;
             s.best = Math.max(s.best, s.streak);
             if (s.streak && streak(s.streak, 5)) s.score += 5;

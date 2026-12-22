@@ -35,7 +35,7 @@
     <div class="home-button"><a draggable="false" href="index.html"><img draggable="false" src="home.png" alt="Home"></a></div>
     <div class="title">Turtle Shapes</div>
     <div class="header"><div id="score">Score: 0</div><div id="timer">Time: 00:00</div></div>
-    <p>Fill in the blanks so your turtle draws over the <b>dashed shape</b>. The closer you are, the more points you get.</p>
+    <p>Fill in the blanks so your turtle draws over the <b>dashed shape</b>. Match it exactly to score: Easy <b>10</b>, Medium <b>20</b>, Hard <b>40</b> points.</p>
     <div id="levels">
         <button data-level="easy" class="active">Easy</button>
         <button data-level="medium">Medium</button>
@@ -146,7 +146,7 @@ function run(program, value, trace) { // trace, if given, hears where each comma
 // ---- Building the code with its blanks ----------------------------------
 const WORDS = { forward: 'forward', fd: 'forward', left: 'left', lt: 'left', right: 'right', rt: 'right',
     penup: 'penup', pu: 'penup', up: 'penup', pendown: 'pendown', pd: 'pendown', down: 'pendown' };
-let program, target, start, name, level = 'easy', best = 0, banked = 0, frame;
+let program, target, start, name, level = 'easy', best = 0, score = 0, frame;
 let blanks = new Map(); // blank object (or command line) -> its input box
 
 function line(indent, ...parts) {
@@ -292,9 +292,9 @@ function newShape() {
     draw([]);
 }
 
-const showScore = () => $('score').textContent = `Score: ${banked + best}`;
-window.awardScale = 4; // a shape can earn 100, so awards need more points
-let inARow = 0; // shapes matched one after another
+const showScore = () => $('score').textContent = `Score: ${score}`;
+const WORTH = { easy: 1, medium: 2, hard: 4 }; // times the 10 points other games give
+let solved = false; // this shape has been matched exactly
 
 // ---- How close is it? ----------------------------------------------------
 function samples(lines) {
@@ -420,16 +420,24 @@ $('code').addEventListener('submit', e => {
     tally.runs++;
     if (!tried) { tried = true; tally.shapes++; }
     const finish = () => {
+        // scored like the other games: only an exact match earns, and a second wrong go costs 5
+        let gained = 0;
+        if (!solved) {
+            const before = score;
+            score = points === 100 ? Stats.right(WORTH[level]) : Stats.wrong();
+            gained = score - before;
+            solved = points === 100;
+            showScore();
+        }
         if (points > best) {
             tally.total += points - best;
-            if (points >= 90 && best < 90) { tally.matched++; Stats.streak(++inARow); }
+            if (points >= 90 && best < 90) tally.matched++;
             if (points === 100) tally.perfect++;
             best = points;
-            showScore();
-            Stats.level(banked + best);
         }
-        $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
-            : `${points}% match. ${wrong.length ? "Let's fix it." : 'Check your numbers.'} Best for this shape: ${best}`;
+        const lost = gained < 0 ? ` ${gained} points.` : '';
+        $('feedback').textContent = points === 100 ? `Perfect match!${gained ? ` +${gained} points` : ''}`
+            : `${points}% match.${lost} ${wrong.length ? "Let's fix it." : 'Check your numbers.'}`;
         if (wrong.length) TurtleHelp.show(wrong);
     };
 
@@ -453,8 +461,8 @@ $('code').addEventListener('submit', e => {
 });
 
 function moveOn() {
-    if (best < 90) inARow = 0;
-    banked += best;
+    if (!solved) Stats.skip(); // moving on ends the streak
+    solved = false;
     tried = false;
     newShape();
 }
