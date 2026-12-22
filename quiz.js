@@ -50,7 +50,7 @@ const Quiz = (() => {
         const box = document.createElement('dialog');
         box.className = 'quiz';
         box.tabIndex = -1;
-        box.innerHTML = `<p style="margin:0 0 4px;font-weight:bold;color:#1565c0">Second chance question</p><h2>${q}</h2>${picture}<div>${choices.map(c => `<button type="button" class="quiz-choice">${c}</button>`).join('')}</div><p role="status"></p>`;
+        box.innerHTML = `<p style="margin:-4px 0 14px;padding:12px 8px;border-radius:8px;background:#1565c0;color:white;font-size:24px;font-weight:bold;text-transform:uppercase;letter-spacing:1px">🔁 Second chance question</p><h2>${q}</h2>${picture}<div>${choices.map(c => `<button type="button" class="quiz-choice">${c}</button>`).join('')}</div><p role="status"></p>`;
         document.body.append(box);
         // Escape does not skip it
         box.addEventListener('cancel', e => e.preventDefault());
