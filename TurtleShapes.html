@@ -296,6 +296,9 @@ function covered(points, lines) {
     return total / points.length;
 }
 
+// every point of one drawing on the other, allowing only for rounding
+const onTop = (points, lines) => points.every(p => lines.some(l => distance(p, l) <= 0.6));
+
 // both ways round, so missing parts and extra scribbles each cost points
 function match(mine) {
     const real = mine.filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > 0.5);
@@ -305,7 +308,10 @@ function match(mine) {
     // going round again, or over the same side twice, costs points too
     const size = lines => lines.reduce((sum, [a, b, c, d]) => sum + Math.hypot(c - a, d - b), 0);
     const extra = Math.min(1, size(target) * 1.05 / size(real));
-    return Math.round(200 * found * neat / (found + neat) * extra);
+    const score = Math.round(200 * found * neat / (found + neat) * extra);
+    // close earns most of the marks, but 100 is only for the exact shape, drawn once
+    const exact = size(real) <= size(target) + 1 && onTop(samples(target), real) && onTop(samples(real), target);
+    return exact ? 100 : Math.min(99, score);
 }
 
 // ---- Drawing -------------------------------------------------------------
@@ -396,7 +402,7 @@ $('code').addEventListener('submit', e => {
             Stats.level(banked + best);
         }
         $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
-            : `${points}% match. ${points >= 90 ? 'Excellent!' : points >= 60 ? 'Close! Check your numbers.' : 'Keep trying.'} Best for this shape: ${best}`;
+            : `${points}% match. ${points >= 90 ? 'So close, but not exact. Check your numbers.' : points >= 60 ? 'Close! Check your numbers.' : 'Keep trying.'} Best for this shape: ${best}`;
     };
 
     // draw the turtle's path a bit at a time
