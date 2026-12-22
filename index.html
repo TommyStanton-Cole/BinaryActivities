@@ -38,9 +38,6 @@
             flex-direction: column;
             align-items: center;
         }
-        .unit { margin: 0 0 10px; font-size: 24px; }
-        .unit small { display: block; margin-top: 6px; font-size: 18px; font-weight: normal; color: #555; }
-        .other { width: 384px; max-width: 100%; border: 0; border-top: 2px solid #ddd; margin: 20px 0 5px; }
         .menu-item {
             margin: 15px 0;
         }
@@ -67,6 +64,16 @@
         .menu-item .flash-link:hover {
             background-color: #6f42c1;
             border-color: #6f42c1;
+            color: white;
+        }
+        /* Images, sound and text stand apart from the conversion games */
+        .menu-item .media-link {
+            color: #1565c0;
+            border-color: #1565c0;
+        }
+        .menu-item .media-link:hover {
+            background-color: #1565c0;
+            border-color: #1565c0;
             color: white;
         }
         .credit {
@@ -99,9 +106,6 @@
         <div class="title">Activity Menu</div>
         
         <div class="menu-list">
-            <h2 class="unit">OCR J277 &middot; 1.2.4 Data storage
-                <small>Data representation (Unit 1.2: Memory and storage)</small>
-            </h2>
             <div class="menu-item">
                 <a href="BinaryAddition.html">➕ Binary Addition</a>
             </div>
@@ -116,15 +120,14 @@
                 <a href="HexConversion.html">🔣 Hexadecimal Conversion</a>
             </div>
             <div class="menu-item">
-                <a href="BitmapEmulator.html">🖼️ Images in Binary</a>
+                <a href="BitmapEmulator.html" class="media-link">🖼️ Images in Binary</a>
             </div>
             <div class="menu-item">
-                <a href="SoundRepresentation.html">🔊 Sound in Binary</a>
+                <a href="SoundRepresentation.html" class="media-link">🔊 Sound in Binary</a>
             </div>
             <div class="menu-item">
-                <a href="TextRepresentation.html">🔤 Text in Binary</a>
+                <a href="TextRepresentation.html" class="media-link">🔤 Text in Binary</a>
             </div>
-            <hr class="other">
             <div class="menu-item">
                 <a href="flashuBit.html" class="flash-link">⚡ flashuBit</a>
             </div>
