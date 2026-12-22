@@ -25,16 +25,20 @@
         b2d: [
             ['Each column has a place value. Start at 1 on the right and double each time you move left.', places()],
             ['Write the binary number underneath. We will convert 01001101.', places() + bits('01001101')],
-            ['Look for the columns that have a 1.', places([1, 4, 5, 7]) + bits('01001101', { lit: [1, 4, 5, 7] })],
-            ['Add up those place values. Ignore the columns with a 0.', places([1, 4, 5, 7]) + bits('01001101', { lit: [1, 4, 5, 7] }) + sum('64 + 8 + 4 + 1 = <b>77</b>')]
+            ['The first 1 is in the 64 column, so start the total at 64. Ignore the columns with a 0.', places([1]) + bits('01001101', { lit: [1] }) + sum('Total: <b>64</b>')],
+            ['The next 1 is in the 8 column. Add 8.', places([4]) + bits('01001101', { lit: [4] }) + sum('64 + 8 = <b>72</b>')],
+            ['The next 1 is in the 4 column. Add 4.', places([5]) + bits('01001101', { lit: [5] }) + sum('72 + 4 = <b>76</b>')],
+            ['The last 1 is in the 1 column. Add 1, and that is the answer.', places([7]) + bits('01001101', { lit: [7] }) + sum('76 + 1 = <b>77</b>')]
         ],
         d2b: [
             ['Write out the place values. We will convert the denary number 77.', places() + sum('Target: <b>77</b>')],
             ['Start on the left. 128 is bigger than 77, so put a 0.', places([0]) + bits('0·······', { lit: [0] })],
             ['64 fits into 77, so put a 1 and take it away.', places([1]) + bits('01······', { lit: [1] }) + sum('77 − 64 = <b>13</b> left')],
             ['32 and 16 are too big for 13, so put 0s.', places([2, 3]) + bits('0100····', { lit: [2, 3] }) + sum('Still <b>13</b> left')],
-            ['8 fits into 13. Then 4 fits into what is left.', places([4, 5]) + bits('010011··', { lit: [4, 5] }) + sum('13 − 8 = 5, then 5 − 4 = <b>1</b> left')],
-            ['2 is too big, but 1 fits. Nothing is left, so we are done.', places([6, 7]) + bits('01001101', { lit: [6, 7] }) + sum('77 = <b>01001101</b>')]
+            ['8 fits into 13, so put a 1 and take it away.', places([4]) + bits('01001···', { lit: [4] }) + sum('13 − 8 = <b>5</b> left')],
+            ['4 fits into 5, so put a 1 and take it away.', places([5]) + bits('010011··', { lit: [5] }) + sum('5 − 4 = <b>1</b> left')],
+            ['2 is bigger than 1, so put a 0.', places([6]) + bits('0100110·', { lit: [6] }) + sum('Still <b>1</b> left')],
+            ['1 fits into 1, so put a 1. Nothing is left, so we are done.', places([7]) + bits('01001101', { lit: [7] }) + sum('1 − 1 = 0, so 77 = <b>01001101</b>')]
         ],
         add: [
             ['Line the two numbers up. Add one column at a time, starting on the right.', bits('10110110') + bits('01010011') + sum('The rules: 0+0 = 0, &nbsp;0+1 = 1, &nbsp;1+1 = 10, &nbsp;1+1+1 = 11')],
