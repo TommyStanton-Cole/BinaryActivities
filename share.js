@@ -2,7 +2,7 @@
 // Nothing is stored or sent anywhere. The name is only drawn onto the picture.
 const Stats = (() => {
     const s = { right: 0, wrong: 0, streak: 0, best: 0, hints: 0, skips: 0, quizzes: 0, quizFirst: 0, score: 0 };
-    let helped = false; // a hint or a wrong go on the current question
+    let helped = false, goes = 0; // on the current question: hint used, wrong goes
 
     // ---- Awards and pop-ups ----
     const AWARDS = [[50, '🥉', 'Bronze'], [100, '🥈', 'Silver'], [200, '🥇', 'Gold'], [300, '💎', 'Platinum'],
@@ -74,20 +74,30 @@ const Stats = (() => {
     }
 
     const api = {
-        // 10 points on your own, 5 with help, and 5 extra for every fifth in a row. Returns the new score.
+        // 10 points on your own, 5 with a hint, 5 extra for every fifth in a row, and nothing once
+        // you have had a wrong go (so the red boxes cannot be used to farm points). Returns the new score.
         right() {
             s.right++;
-            s.score += helped ? 5 : 10;
+            s.score += goes ? 0 : helped ? 5 : 10;
             s.streak = helped ? 0 : s.streak + 1;
             s.best = Math.max(s.best, s.streak);
             if (s.streak && streak(s.streak, 5)) s.score += 5;
             helped = false;
+            goes = 0;
             level(s.score);
             return s.score;
         },
-        wrong() { s.wrong++; s.streak = 0; helped = true; },
+        // The first wrong go costs nothing. A second on the same question costs 5, once only,
+        // and the score never drops below 0 (no racing for the biggest negative number).
+        wrong() {
+            s.wrong++;
+            s.streak = 0;
+            helped = true;
+            if (++goes === 2) s.score = Math.max(0, s.score - 5);
+            return s.score;
+        },
         hint() { s.hints++; helped = true; },
-        skip() { s.skips++; s.streak = 0; helped = false; },
+        skip() { s.skips++; s.streak = 0; helped = false; goes = 0; },
         quiz(firstTime) { s.quizzes++; if (firstTime) s.quizFirst++; },
         level, streak
     };

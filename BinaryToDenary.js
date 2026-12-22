@@ -70,7 +70,8 @@ function submitAnswer() {
     } else {
         incorrectSound.currentTime = 0;
         incorrectSound.play();
-        Stats.wrong();
+        score = Stats.wrong();
+        document.getElementById("score").innerText = `Score: ${score}`;
         flashFeedback("red");
         Quiz.ask();
     }

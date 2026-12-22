@@ -77,7 +77,8 @@ function submitAnswer() {
         flashGreen();
         generateProblem();
     } else {
-        Stats.wrong();
+        score = Stats.wrong();
+        document.getElementById("score").innerText = `Score: ${score}`;
         document.getElementById("feedback").innerText = "Incorrect!";
         incorrectSound.currentTime = 0;
         incorrectSound.play();

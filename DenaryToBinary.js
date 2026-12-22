@@ -110,7 +110,8 @@ function submitAnswer() {
         generateProblem();
         submitButton.disabled = false; // Re-enable submit button
     } else {
-        Stats.wrong();
+        score = Stats.wrong();
+        document.getElementById("score").innerText = `Score: ${score}`;
         shownMistakes = true;
         incorrectSound.currentTime = 0;
         incorrectSound.play();
