@@ -113,7 +113,7 @@ const SHAPES = {
 
 // ---- Turtle --------------------------------------------------------------
 // Runs a program and returns the lines it draws. value() reads each blank.
-function run(program, value) {
+function run(program, value, trace) { // trace, if given, hears where each command happened
     let x = 0, y = 0, heading = 0, pen = true;
     const lines = [];
     const move = (nx, ny) => {
@@ -121,20 +121,23 @@ function run(program, value) {
         if (pen) lines.push([x, y, nx, ny]);
         x = nx; y = ny;
     };
-    const exec = (list, i) => list.forEach(([command, arg, extra]) => {
+    const exec = (list, i) => list.forEach(line => {
+        const [command, arg, extra] = line, from = [x, y];
         if (command === 'for') {
+            trace?.(line, from, from);
             const times = value(arg, true);
             if (!(Number.isInteger(times) && times >= 0 && times <= 50)) throw new Error('range() needs a whole number from 0 to 50.');
             for (let n = 0; n < times; n++) exec(extra, n);
             return;
         }
-        if (command === 'goto') return move(value(arg[0]), value(arg[1]));
+        if (command === 'goto') { move(value(arg[0]), value(arg[1])); return trace?.(line, from, [x, y]); }
         const n = arg && arg.step !== undefined ? arg.i + i * value(arg.step) : arg === null || arg === undefined ? 0 : value(arg);
         if (command === 'forward') move(x + n * Math.cos(heading * Math.PI / 180), y + n * Math.sin(heading * Math.PI / 180));
         else if (command === 'left') heading += n;
         else if (command === 'right') heading -= n;
         else if (command === 'penup') pen = false;
         else if (command === 'pendown') pen = true;
+        trace?.(line, from, [x, y]);
     });
     exec(program, 0);
     return { lines, x, y, heading };
@@ -246,26 +249,16 @@ function execute(fromBoxes, only) { // only: read just that one box, model answe
 // ---- Which blank is wrong? -----------------------------------------------
 // Tries each typed answer on its own with the model answers for everything else.
 function wrongBoxes() {
-    return [...blanks].filter(([key]) => {
+    return [...blanks.keys()].filter(key => {
         try { return match(execute(true, key).lines) < 100; }
         catch { return true; }
-    }).map(([, box]) => box);
-}
-
-// Names the line to look at and gives a nudge about it
-function guide(box) {
-    const text = [...box.parentElement.childNodes].map(n => n.value ?? n.textContent).join('').trim();
-    const tip = box.classList.contains('word') ? 'Which command should this be?'
-        : /^for /.test(text) ? 'How many times does the pattern repeat?'
-        : /^goto/.test(text) ? 'Look at the red Start point on the picture.'
-        : /^(forward|fd)/.test(text) ? (text.includes('i *') ? 'How much longer is each side than the one before?' : 'Compare it with the orange side lengths on the picture.')
-        : 'Check the angle. The turtle turns by the outside angle, and a full turn is 360.';
-    return `Check the red box in ${text.replace(/:$/, '')}. ${tip}`;
+    });
 }
 
 // ---- A new shape ---------------------------------------------------------
 function newShape() {
     cancelAnimationFrame(frame);
+    typeof TurtleHelp !== 'undefined' && TurtleHelp.close();
     const last = name;
     let make;
     do [name, make] = pick(SHAPES[level]); while (name === last);
@@ -407,6 +400,7 @@ let tried = false;
 $('code').addEventListener('submit', e => {
     e.preventDefault();
     cancelAnimationFrame(frame);
+    TurtleHelp.close();
     let result;
     try { result = execute(true); }
     catch (error) { $('feedback').textContent = error.message; return; }
@@ -424,9 +418,9 @@ $('code').addEventListener('submit', e => {
             showScore();
             Stats.level(banked + best);
         }
-        wrong.forEach(box => box.classList.add('bad'));
         $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
-            : `${points}% match. ${wrong.length ? guide(wrong[0]) : 'Check your numbers.'}${wrong.length > 1 ? ` (${wrong.length} boxes to fix)` : ''} Best for this shape: ${best}`;
+            : `${points}% match. ${wrong.length ? "Let's fix it." : 'Check your numbers.'} Best for this shape: ${best}`;
+        if (wrong.length) TurtleHelp.show(wrong);
     };
 
     // draw the turtle's path a bit at a time
@@ -480,6 +474,7 @@ window.shareRows = (seconds, clock) => [
 
 newShape();
 </script>
+<script src="turtlehelp.js"></script>
 <script src="background.js" defer></script>
 <script src="tutorial.js" data-page="turtle"></script>
 </body>
