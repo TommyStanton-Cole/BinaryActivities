@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For teachers</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <style>
+        body { background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; text-align: center; color: black; }
+        .container { max-width: 900px; margin: 0 auto; background: white; position: relative; }
+        .text { text-align: left; line-height: 1.6; }
+        h2 { font-size: 22px; margin: 26px 0 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 15px; }
+        th, td { border: 1px solid #bbb; padding: 7px 9px; text-align: left; vertical-align: top; }
+        th { background: #eef3fa; }
+    </style>
+    <link rel="stylesheet" href="buttons.css">
+    <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="title">For teachers</div>
+    <div class="text">
+        <p>Free classroom activities for KS3 and GCSE Computer Science, mapped below to OCR J277. Share the address
+        <b>stanton-cole.netlify.app</b>. No pupil accounts are needed.</p>
+
+        <h2>What each activity covers</h2>
+        <table>
+            <tr><th>Activity</th><th>J277</th><th>Ideas for using it</th></tr>
+            <tr><td>Binary Addition</td><td>1.2.4 adding 8-bit integers, overflow</td><td>Starter: five minutes, compare scores</td></tr>
+            <tr><td>Denary to Binary, Binary to Denary</td><td>1.2.3 units, 1.2.4 number conversion</td><td>Starter or retrieval practice</td></tr>
+            <tr><td>Hexadecimal Conversion</td><td>1.2.4 hexadecimal</td><td>Plenary after teaching nibbles</td></tr>
+            <tr><td>Images in Binary</td><td>1.2.4 resolution, colour depth, metadata, file size</td><td>Predict the file size, then check it</td></tr>
+            <tr><td>Sound in Binary</td><td>1.2.4 sample rate, bit depth, duration, file size</td><td>Listen at two settings and explain the difference</td></tr>
+            <tr><td>Text in Binary</td><td>1.2.4 character sets, ASCII and Unicode</td><td>Why does adding an emoji change the size?</td></tr>
+            <tr><td>Turtle Shapes</td><td>2.2 sequence, iteration, arithmetic operators</td><td>Main task or cover lesson</td></tr>
+        </table>
+
+        <h2>Collecting results</h2>
+        <p>The four number games and Turtle Shapes have a <b>Share results</b> button. Pupils type their name, press
+        <b>Copy picture</b> and paste it into their Digital Workbook. The name is only drawn onto the picture: it is not
+        stored or sent anywhere. Results reset if the page is reloaded, so pupils should share before leaving.</p>
+
+        <h2>Extra tools</h2>
+        <p><label><input type="checkbox" id="flashubit"> Show flashuBit on the menu (experimental, not working at the moment)</label><br>
+        <small>This setting is remembered on this computer only.</small></p>
+
+        <h2>Comments and suggestions</h2>
+        <p><a href="https://github.com/TommyStanton-Cole/BinaryActivities/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener">Add a comment or suggestion on GitHub</a>.
+        You need a free GitHub account, and posts are public, so please leave out pupils' names.</p>
+    </div>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+<script>
+const box = document.getElementById('flashubit');
+try { box.checked = localStorage.getItem('showFlashubit') === 'yes'; } catch {}
+box.addEventListener('change', () => { try { localStorage.setItem('showFlashubit', box.checked ? 'yes' : 'no'); } catch {} });
+</script>
+<script src="background.js" defer></script>
+</body>
+</html>

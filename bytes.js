@@ -69,7 +69,7 @@ function byteHints(selector, carrySelector) {
             timers.push(setTimeout(() => { one.style.left = `${to.left + to.width / 2 - 17}px`; one.style.top = `${to.top - 20}px`; }, 800));
             timers.push(setTimeout(() => {
                 add('byte-carry-ring', to.left, to.top, to.width, '').style.height = `${to.height}px`;
-                add('byte-carry', to.left + to.width / 2 - 70, to.bottom + 3, 140, '').innerHTML = 'carry bit<br>1 = overflow';
+                add('byte-carry', Math.max(2, to.left + to.width / 2 - 70), to.bottom + 3, 140, '').innerHTML = 'carry bit<br>1 = overflow';
             }, 2400));
         }
         timers.push(setTimeout(() => layer.style.opacity = 0, SHOW_MS), setTimeout(() => { clear(); wait(); }, SHOW_MS + 900));

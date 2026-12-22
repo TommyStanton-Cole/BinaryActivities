@@ -32,39 +32,23 @@
             margin-bottom: 25px;
             color: black;
         }
-        .menu-list {
-            margin-top: 30px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .menu-item {
-            margin: 15px 0;
-        }
-        .menu-item a {
-            text-decoration: none;
-            font-size: 28px;
-            color: white;
-            background: #218a21;
-            padding: 12px 40px;
-            border-radius: 10px;
-            display: block;
-            width: 300px; /* Kept buttons uniform size */
+        section h2 { font-size: 20px; text-align: left; margin: 22px 0 10px; border-bottom: 2px solid #ddd; padding-bottom: 4px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+        .card {
+            display: block; text-decoration: none; text-align: left; color: white; background: #218a21;
+            padding: 14px 16px; border-radius: 10px;
             box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.3); /* a "ledge" so it looks pressable */
             transition: transform 0.1s, box-shadow 0.1s, filter 0.2s;
         }
-        /* Images, sound and text stand apart from the conversion games */
-        .menu-item .media-link { background: #1565c0; }
-        .menu-item .turtle-link { background: #d81b72; }
-        /* Special styling for the flashuBit button to make it stand out */
-        .menu-item .flash-link { background: #6f42c1; }
-        .menu-item a:hover, .menu-item a:focus-visible {
-            filter: brightness(1.15);
-        }
-        .menu-item a:active {
-            transform: translate(4px, 4px);
-            box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
-        }
+        .card b { display: block; font-size: 20px; margin-bottom: 4px; }
+        .card span { font-size: 15px; line-height: 1.35; }
+        .card.media { background: #1565c0; }
+        .card.turtle { background: #d81b72; }
+        .card.flash { background: #6f42c1; }
+        .card:hover, .card:focus-visible { filter: brightness(1.15); }
+        .card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3); }
+        .links { margin: 28px 0 0; }
+        .links a { display: inline-block; margin: 4px 14px; font-size: 18px; color: #1565c0; }
         .credit {
             font-size: 18px;
             font-style: italic;
@@ -83,6 +67,8 @@
             cursor: pointer;
         }
     </style>
+    <link rel="stylesheet" href="buttons.css">
+    <link rel="stylesheet" href="site.css">
 </head>
 <body>
     <div class="container">
@@ -93,37 +79,41 @@
         </div>
         
         <div class="title">Activity Menu</div>
-        
-        <div class="menu-list">
-            <div class="menu-item">
-                <a href="BinaryAddition.html">➕ Binary Addition</a>
-            </div>
-            <div class="menu-item">
-                <a href="DenaryToBinary.html">🔢 Denary to Binary</a>
-            </div>
-            <div class="menu-item">
-                <a href="BinaryToDenary.html">🔟 Binary to Denary</a>
-            </div>
-            
-            <div class="menu-item">
-                <a href="HexConversion.html">🔣 Hexadecimal Conversion</a>
-            </div>
-            <div class="menu-item">
-                <a href="BitmapEmulator.html" class="media-link">🖼️ Images in Binary</a>
-            </div>
-            <div class="menu-item">
-                <a href="SoundRepresentation.html" class="media-link">🔊 Sound in Binary</a>
-            </div>
-            <div class="menu-item">
-                <a href="TextRepresentation.html" class="media-link">🔤 Text in Binary</a>
-            </div>
-            <div class="menu-item">
-                <a href="TurtleShapes.html" class="turtle-link">🐢 Turtle Shapes</a>
-            </div>
-            <div class="menu-item">
-                <a href="flashuBit.html" class="flash-link">⚡ flashuBit</a>
-            </div>
+
+        <div class="menu">
+            <section>
+                <h2>🔢 Number systems</h2>
+                <div class="cards">
+                    <a class="card " href="BinaryAddition.html"><b>➕ Binary Addition</b><span>Add two bytes and spot overflow</span></a>
+                    <a class="card " href="DenaryToBinary.html"><b>🔢 Denary to Binary</b><span>Build the byte, bit by bit</span></a>
+                    <a class="card " href="BinaryToDenary.html"><b>🔟 Binary to Denary</b><span>Read a byte as a number</span></a>
+                    <a class="card " href="HexConversion.html"><b>🔣 Hexadecimal Conversion</b><span>Hex to binary and denary</span></a>
+                </div>
+            </section>
+            <section>
+                <h2>🖼️ Images, sound and text</h2>
+                <div class="cards">
+                    <a class="card media" href="BitmapEmulator.html"><b>🖼️ Images in Binary</b><span>Resolution, colour depth and file size</span></a>
+                    <a class="card media" href="SoundRepresentation.html"><b>🔊 Sound in Binary</b><span>Sample rate, bit depth and file size</span></a>
+                    <a class="card media" href="TextRepresentation.html"><b>🔤 Text in Binary</b><span>ASCII and Unicode in a text file</span></a>
+                </div>
+            </section>
+            <section>
+                <h2>🐢 Programming</h2>
+                <div class="cards">
+                    <a class="card turtle" href="TurtleShapes.html"><b>🐢 Turtle Shapes</b><span>Fill in the code to draw the shape</span></a>
+                </div>
+            </section>
+            <section id="tools" hidden>
+                <h2>🧰 Tools</h2>
+                <div class="cards">
+                    <a class="card flash" href="flashuBit.html"><b>⚡ flashuBit</b><span>Send code to a micro:bit (experimental)</span></a>
+                </div>
+            </section>
         </div>
+
+        <p class="links"><a href="teachers.html">👩‍🏫 For teachers</a>
+            <a href="https://github.com/TommyStanton-Cole/BinaryActivities/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener">💬 Comments and suggestions</a></p>
 
         <div class="credit">Mr Stanton-Cole</div>
     </div>
@@ -132,6 +122,10 @@
         <a href="privacy.html">Privacy Policy</a> |
         <a href="tos.html">Terms of Service</a>
     </footer>
+<script>
+    // flashuBit is hidden unless switched on from the For teachers page
+    try { document.getElementById('tools').hidden = localStorage.getItem('showFlashubit') !== 'yes'; } catch {}
+</script>
 <script src="background.js" defer></script>
 </body>
 </html>

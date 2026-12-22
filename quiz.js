@@ -7,10 +7,10 @@ const Quiz = (() => {
         .quiz::backdrop { background: rgba(0,0,0,0.6); }
         .quiz h2 { margin: 0 0 16px; font-size: 24px; }
         .quiz-row { display: flex; justify-content: center; gap: 4px; }
-        .quiz-row span { width: 44px; height: 44px; line-height: 44px; border: 2px solid black; background: #FFFDD0; font-size: 18px; }
+        .quiz-row span { flex: 0 1 44px; min-width: 0; height: 44px; line-height: 44px; border: 2px solid black; background: #FFFDD0; font-size: 18px; }
         .quiz-row span.red { border: 4px solid #c62828; line-height: 40px; }
         .quiz-braces { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
-        .quiz-braces span { width: 188px; border: 3px solid #d35400; border-top: 0; border-radius: 0 0 10px 10px; color: #d35400; font-weight: bold; font-size: 15px; }
+        .quiz-braces span { flex: 0 1 188px; border: 3px solid #d35400; border-top: 0; border-radius: 0 0 10px 10px; color: #d35400; font-weight: bold; font-size: 15px; }
         .quiz .quiz-choice { font-size: 22px; min-width: 110px; margin: 18px 6px 0; padding: 10px 18px; cursor: pointer; border: 2px solid #1565c0; border-radius: 6px; background: white; color: #1565c0; }
         .quiz .quiz-choice.right { background: #1e7b1e; border-color: #1e7b1e; color: white; }
         .quiz .quiz-choice.wrong { background: #f8d7da; border-color: #c62828; color: #c62828; cursor: default; }

@@ -56,7 +56,7 @@ const Stats = (() => {
             c.textAlign = 'right'; write(String(value), 1116, baseline, 32, '#1565c0', 'bold', 180);
         });
         c.textAlign = 'center';
-        write('BinaryActivities  •  Mr Stanton-Cole', 600, 650, 22, 'gray', 'normal');
+        write('stanton-cole.netlify.app  •  Mr Stanton-Cole', 600, 650, 22, 'gray', 'normal');
         return canvas;
     }
 
