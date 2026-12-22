@@ -87,6 +87,7 @@
     <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
 </footer>
 
+<script src="hints.js"></script>
 <script>
 const SIZES = [4, 8, 16, 32, 48, 64];
 const SRC = 192; // divides exactly by every size above
@@ -276,6 +277,12 @@ function pick(e) {
     select(y * size + x);
 }
 $('map').addEventListener('pointerover', e => { const cell = e.target.closest('[data-n]'); if (cell) select(+cell.dataset.n); });
+Hints.slider($('res'),
+    '<b>Higher resolution:</b> <b>more pixels</b> make up the image, so <b>more detail</b> is stored and <b>quality improves</b>. <b>File size increases.</b>',
+    '<b>Lower resolution:</b> <b>fewer pixels</b> make up the image, so <b>less detail</b> is stored and <b>quality decreases</b>. <b>File size decreases.</b>');
+Hints.slider($('depth'),
+    '<b>Higher colour depth:</b> <b>more bits per pixel</b>, so <b>more colours can be represented</b> and <b>quality improves</b>. <b>File size increases.</b>',
+    '<b>Lower colour depth:</b> <b>fewer bits per pixel</b>, so <b>fewer colours can be represented</b> and <b>quality decreases</b>. <b>File size decreases.</b>');
 $('res').addEventListener('input', update);
 $('depth').addEventListener('input', update);
 $('choices').addEventListener('click', e => {

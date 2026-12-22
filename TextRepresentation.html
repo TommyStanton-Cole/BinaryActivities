@@ -78,6 +78,7 @@
     <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
 </footer>
 
+<script src="hints.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 // Extended ASCII here means the Windows-1252 table: code number for each character
@@ -88,6 +89,10 @@ for (let n = 0; n < 256; n++) {
     if (n < 128 || n > 159 || ch.charCodeAt(0) !== n) table.set(ch, n);
 }
 let set = 'ascii';
+const HINTS = {
+    ascii: '<b>Extended ASCII:</b> <b>fewer bits per character</b> (8), so <b>fewer characters can be represented</b> (256). <b>File size decreases.</b>',
+    unicode: '<b>Unicode:</b> <b>more bits per character</b>, so <b>more characters can be represented</b>, such as other languages and emojis. <b>File size increases.</b>'
+};
 
 const bin = (n, bits) => n.toString(2).padStart(bits, '0');
 const names = { ' ': 'space', '\n': 'new line', '\t': 'tab' };
@@ -138,8 +143,11 @@ function update() {
 
 $('text').addEventListener('input', update);
 $('sets').addEventListener('click', e => {
-    if (!e.target.dataset.set) return;
+    if (!e.target.dataset.set || e.target.dataset.set === set) return;
     set = e.target.dataset.set;
+    // these are buttons, so there is no letting go to wait for: allow time to read
+    Hints.show($('sets'), HINTS[set]);
+    Hints.hide(5000);
     [...$('sets').children].forEach(b => b.classList.toggle('active', b === e.target));
     update();
 });
