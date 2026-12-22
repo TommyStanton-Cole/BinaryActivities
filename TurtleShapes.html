@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turtle Shapes</title>
+    <script src="https://app.enzuzo.com/scripts/cookiebar/fd6b23e2-8668-11f0-9530-379c1d5a0f18"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4187017556041967" crossorigin="anonymous"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: url('bg.WEBP') no-repeat center center fixed; background-size: cover; margin: 0; padding: 20px; text-align: center; color: black; }
+        .container { max-width: 1300px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; }
+        .title { font-size: 44px; font-weight: bold; margin: 20px 0; }
+        .home-button { position: absolute; top: 10px; left: 10px; }
+        .home-button img { width: 50px; height: 50px; }
+        button { padding: 10px 22px; font-size: 18px; margin: 5px; cursor: pointer; border: 2px solid #32CD32; border-radius: 5px; background: white; color: #1e7b1e; }
+        button.active, button.run { background: #32CD32; color: white; }
+        .header { display: flex; justify-content: space-between; font-size: 32px; }
+        .play { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; margin-top: 10px; }
+        .code { flex: 1 1 360px; max-width: 540px; background: #1e1e2e; color: #f0f0f0; border-radius: 8px; padding: 16px; text-align: left; font: 18px/2 Consolas, Menlo, monospace; box-sizing: border-box; overflow-x: auto; }
+        .code div { white-space: pre; }
+        .code input { font: inherit; line-height: 1.3; width: 3.6em; text-align: center; border: 2px solid #ffd54f; border-radius: 4px; background: #fffde7; color: black; }
+        .code input.word { width: 6.5em; }
+        .code input.bad { border-color: #e53935; background: #ffcdd2; }
+        .picture { flex: 1 1 420px; max-width: 640px; }
+        canvas { width: 100%; height: auto; border: 2px solid black; border-radius: 8px; background: white; }
+        #feedback { font-size: 26px; font-weight: bold; min-height: 36px; margin: 10px 0; }
+        .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="home-button"><a href="index.html"><img src="home.png" alt="Home"></a></div>
+    <div class="title">Turtle Shapes</div>
+    <div class="header"><div id="score">Score: 0</div><div id="timer">Time: 00:00</div></div>
+    <p>Fill in the blanks so your turtle draws over the <b>dashed shape</b>. The closer you are, the more points you get.</p>
+    <div id="levels">
+        <button data-level="easy" class="active">Easy</button>
+        <button data-level="medium">Medium</button>
+        <button data-level="hard">Hard</button>
+    </div>
+    <div class="play">
+        <form class="code" id="code" autocomplete="off" spellcheck="false"></form>
+        <div class="picture">
+            <canvas id="canvas" width="1280" height="960" aria-label="The target shape and your turtle's drawing"></canvas>
+            <div><small>The turtle begins at (0, 0) facing right. Each small square is 20 steps.</small></div>
+        </div>
+    </div>
+    <div id="feedback" role="status"></div>
+    <button type="submit" form="code" class="run">&#9654; Run code</button>
+    <button type="button" id="next">Next shape &#10145;</button>
+    <div class="credit">Mr Stanton-Cole</div>
+</div>
+<footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
+    <a href="privacy.html">Privacy Policy</a> | <a href="tos.html">Terms of Service</a>
+</footer>
+
+<script src="share.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const steps = (from, to, by = 20) => Array.from({ length: (to - from) / by + 1 }, (_, i) => from + i * by);
+
+// ---- Puzzles -------------------------------------------------------------
+// A program is a list of lines. A blank is {b: the value we used to draw the target}.
+const B = b => ({ b });
+const fd = v => ['forward', v], lt = v => ['left', v], rt = v => ['right', v];
+const up = ['penup'], down = ['pendown'];
+const loop = (times, body) => ['for', times, body];
+
+const polygon = (sides, size) => [loop(B(sides), [fd(B(size)), lt(B(360 / sides))])];
+const SHAPES = {
+    easy: [
+        ['square', () => [loop(4, [fd(B(pick(steps(60, 160)))), lt(B(90))])]],
+        ['rectangle', () => {
+            const w = pick(steps(100, 200)), h = pick(steps(40, 80));
+            return [loop(2, [fd(B(w)), lt(90), fd(B(h)), lt(B(90))])];
+        }],
+        ['triangle', () => [loop(B(3), [fd(B(pick(steps(80, 180)))), lt(B(120))])]]
+    ],
+    medium: [
+        ['pentagon', () => polygon(5, pick([60, 80, 100]))],
+        ['hexagon', () => polygon(6, pick([60, 80]))],
+        ['octagon', () => polygon(8, pick([40, 60]))],
+        ['L shape', () => {
+            const a = pick([120, 160]), b = pick([40, 60]);
+            return [fd(B(a)), lt(90), fd(B(b)), lt(B(90)), fd(B(a - b)), rt(B(90)), fd(a - b), lt(90), fd(B(b)), lt(90), fd(B(a))];
+        }],
+        ['staircase', () => {
+            const s = pick([40, 60]);
+            return [loop(B(3), [fd(B(s)), lt(B(90)), fd(B(s)), rt(B(90))])];
+        }]
+    ],
+    hard: [
+        ['star', () => [loop(B(5), [fd(B(pick(steps(120, 200)))), lt(B(144))])]],
+        ['house', () => {
+            const s = pick([100, 120]);
+            return [loop(4, [fd(B(s)), lt(90)]), lt(90), fd(s), ['right', B(30), 'word'], fd(s), rt(B(120)), fd(B(s))];
+        }],
+        ['two squares', () => {
+            const s = pick([60, 80]), gap = s + pick([20, 40]);
+            const square = () => loop(4, [fd(B(s)), lt(90)]);
+            return [square(), ['penup', null, 'word'], fd(B(gap)), ['pendown', null, 'word'], square()];
+        }],
+        ['spiral', () => {
+            const grow = pick([20, 30]);
+            return [loop(B(7), [fd({ i: 20, step: B(grow) }), lt(B(90))])];
+        }]
+    ]
+};
+
+// ---- Turtle --------------------------------------------------------------
+// Runs a program and returns the lines it draws. value() reads each blank.
+function run(program, value) {
+    let x = 0, y = 0, heading = 0, pen = true;
+    const lines = [];
+    const move = (nx, ny) => {
+        if (lines.length > 500) throw new Error('That is too many lines. Check your loop.');
+        if (pen) lines.push([x, y, nx, ny]);
+        x = nx; y = ny;
+    };
+    const exec = (list, i) => list.forEach(([command, arg, extra]) => {
+        if (command === 'for') {
+            const times = value(arg);
+            if (!(times >= 0 && times <= 50)) throw new Error('range() needs a number from 0 to 50.');
+            for (let n = 0; n < times; n++) exec(extra, n);
+            return;
+        }
+        if (command === 'goto') return move(value(arg[0]), value(arg[1]));
+        const n = arg && arg.step !== undefined ? arg.i + i * value(arg.step) : arg === null || arg === undefined ? 0 : value(arg);
+        if (command === 'forward') move(x + n * Math.cos(heading * Math.PI / 180), y + n * Math.sin(heading * Math.PI / 180));
+        else if (command === 'left') heading += n;
+        else if (command === 'right') heading -= n;
+        else if (command === 'penup') pen = false;
+        else if (command === 'pendown') pen = true;
+    });
+    exec(program, 0);
+    return { lines, x, y, heading };
+}
+
+// ---- Building the code with its blanks ----------------------------------
+const WORDS = { forward: 'forward', fd: 'forward', left: 'left', lt: 'left', right: 'right', rt: 'right',
+    penup: 'penup', pu: 'penup', up: 'penup', pendown: 'pendown', pd: 'pendown', down: 'pendown' };
+let program, target, start, name, level = 'easy', best = 0, banked = 0, frame;
+let blanks = new Map(); // blank object (or command line) -> its input box
+
+function line(indent, ...parts) {
+    const row = document.createElement('div');
+    row.append('    '.repeat(indent), ...parts);
+    $('code').append(row);
+}
+
+function input(key, word) {
+    const box = document.createElement('input');
+    if (word) box.className = 'word';
+    else box.inputMode = 'numeric';
+    box.setAttribute('aria-label', word ? 'Missing command' : 'Missing number');
+    blanks.set(key, box);
+    return box;
+}
+
+const part = v => typeof v === 'number' ? String(v) : input(v);
+
+function writeCode(list, indent) {
+    list.forEach(command => {
+        const [word, arg, extra] = command;
+        if (word === 'for') {
+            line(indent, indent ? 'for j in range(' : 'for i in range(', part(arg), '):');
+            return writeCode(extra, indent + 1);
+        }
+        if (word === 'goto') return line(indent, 't.goto(', part(arg[0]), ', ', part(arg[1]), ')');
+        const call = extra === 'word' ? input(command, true) : word;
+        if (arg && arg.step !== undefined) return line(indent, 't.', call, `(${arg.i} + i * `, part(arg.step), ')');
+        line(indent, 't.', call, '(', ...(arg === null || arg === undefined ? [] : [part(arg)]), ')');
+    });
+}
+
+// the same walk as run(), but reading the boxes (or the model answers for the target)
+function execute(fromBoxes) {
+    const prepare = list => list.map(command => {
+        const [word, arg, extra] = command;
+        if (word === 'for') return ['for', arg, prepare(extra)];
+        if (extra !== 'word' || !fromBoxes) return [word, arg];
+        const box = blanks.get(command), typed = WORDS[box.value.trim().replace(/\(\)$/, '').toLowerCase()];
+        box.classList.toggle('bad', !typed);
+        if (!typed) throw new Error('Check the missing command words, e.g. left, right, penup.');
+        return [typed, arg];
+    });
+    return run(prepare(program), v => {
+        if (typeof v === 'number') return v;
+        if (!fromBoxes) return v.b;
+        const box = blanks.get(v), n = Number(box.value.trim());
+        const ok = box.value.trim() !== '' && Number.isFinite(n) && Math.abs(n) <= 1000;
+        box.classList.toggle('bad', !ok);
+        if (!ok) throw new Error('Fill in every blank with a number.');
+        return n;
+    });
+}
+
+// ---- A new shape ---------------------------------------------------------
+function newShape() {
+    cancelAnimationFrame(frame);
+    const last = name;
+    let make;
+    do [name, make] = pick(SHAPES[level]); while (name === last);
+    const body = make();
+
+    // choose a start point (on the grid) that keeps the whole shape on the picture
+    program = body; blanks = new Map();
+    const drawn = run(body, v => typeof v === 'number' ? v : v.b).lines;
+    const xs = drawn.flatMap(l => [l[0], l[2]]), ys = drawn.flatMap(l => [l[1], l[3]]);
+    const fits = (low, high) => steps(Math.ceil(low / 20) * 20, Math.floor(high / 20) * 20).filter(v => v !== 0);
+    start = [pick(fits(-290 - Math.min(...xs), 290 - Math.max(...xs))), pick(fits(-200 - Math.min(...ys), 200 - Math.max(...ys)))];
+
+    program = [up, ['goto', [B(start[0]), B(start[1])]], down, ...body];
+    $('code').textContent = '';
+    line(0, 'import turtle');
+    line(0, 't = turtle.Turtle()');
+    writeCode(program, 0);
+    target = execute(false).lines;
+    best = 0;
+    $('feedback').textContent = `Draw the ${name}. Start at (${start[0]}, ${start[1]}).`;
+    showScore();
+    draw([]);
+}
+
+const showScore = () => $('score').textContent = `Score: ${banked + best}`;
+
+// ---- How close is it? ----------------------------------------------------
+function samples(lines) {
+    return lines.flatMap(([a, b, c, d]) => {
+        const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 4));
+        return Array.from({ length: n + 1 }, (_, i) => [a + (c - a) * i / n, b + (d - b) * i / n]);
+    });
+}
+
+function distance([px, py], [a, b, c, d]) {
+    const dx = c - a, dy = d - b;
+    const t = Math.max(0, Math.min(1, ((px - a) * dx + (py - b) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - a - t * dx, py - b - t * dy);
+}
+
+// share of the points on one drawing that lie on the other (full marks within 4 steps, none past 24)
+function covered(points, lines) {
+    let total = 0;
+    for (const p of points) {
+        let d = Infinity;
+        for (const l of lines) d = Math.min(d, distance(p, l));
+        total += Math.max(0, Math.min(1, (24 - d) / 20));
+    }
+    return total / points.length;
+}
+
+// both ways round, so missing parts and extra scribbles each cost points
+function match(mine) {
+    const real = mine.filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > 0.5);
+    if (!real.length) return 0;
+    const found = covered(samples(target), real), neat = covered(samples(real), target);
+    if (!(found + neat)) return 0;
+    // going round again, or over the same side twice, costs points too
+    const size = lines => lines.reduce((sum, [a, b, c, d]) => sum + Math.hypot(c - a, d - b), 0);
+    const extra = Math.min(1, size(target) * 1.05 / size(real));
+    return Math.round(200 * found * neat / (found + neat) * extra);
+}
+
+// ---- Drawing -------------------------------------------------------------
+const ctx = $('canvas').getContext('2d');
+const X = x => 320 + x, Y = y => 240 - y; // turtle coordinates: (0, 0) in the middle, y upwards
+
+function stroke(lines) {
+    ctx.beginPath();
+    for (const [a, b, c, d] of lines) { ctx.moveTo(X(a), Y(b)); ctx.lineTo(X(c), Y(d)); }
+    ctx.stroke();
+}
+
+function label(text, x, y, colour = 'black', size = 14) {
+    ctx.font = `bold ${size}px Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'white'; ctx.strokeText(text, X(x), Y(y));
+    ctx.fillStyle = colour; ctx.fillText(text, X(x), Y(y));
+}
+
+function turtle(x, y, heading) {
+    ctx.save();
+    ctx.translate(X(x), Y(y));
+    ctx.rotate(-heading * Math.PI / 180);
+    ctx.fillStyle = '#1e7b1e';
+    ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, 9); ctx.lineTo(-3, 0); ctx.lineTo(-8, -9); ctx.fill();
+    ctx.restore();
+}
+
+function draw(mine, at) {
+    ctx.setTransform(2, 0, 0, 2, 0, 0); // twice the pixels, so it stays sharp
+    ctx.clearRect(0, 0, 640, 480);
+    ctx.lineWidth = 1;
+    for (let v = -320; v <= 320; v += 20) {
+        ctx.strokeStyle = v === 0 ? '#999' : v % 100 ? '#eee' : '#ccc';
+        stroke([[v, -240, v, 240]]);
+        if (Math.abs(v) <= 240) stroke([[-320, v, 320, v]]);
+    }
+    for (let v = -300; v <= 300; v += 100) if (v) label(v, v, -10, '#888', 11);
+    for (let v = -200; v <= 200; v += 100) if (v) label(v, -16, v, '#888', 11);
+
+    ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 3; ctx.setLineDash([9, 6]);
+    stroke(target);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 3;
+    stroke(mine);
+
+    // hints: the length of every side, placed just outside the shape
+    const cx = target.reduce((s, l) => s + l[0] + l[2], 0) / target.length / 2;
+    const cy = target.reduce((s, l) => s + l[1] + l[3], 0) / target.length / 2;
+    for (const [a, b, c, d] of target) {
+        const length = Math.hypot(c - a, d - b), mx = (a + c) / 2, my = (b + d) / 2;
+        let nx = -(d - b) / length, ny = (c - a) / length;
+        if (nx * (mx - cx) + ny * (my - cy) < 0) { nx = -nx; ny = -ny; }
+        label(Math.round(length), mx + nx * 14, my + ny * 14, '#b35400');
+    }
+
+    // hint: where to start
+    ctx.fillStyle = '#c62828';
+    ctx.beginPath(); ctx.arc(X(start[0]), Y(start[1]), 6, 0, 2 * Math.PI); ctx.fill();
+    label(`Start (${start[0]}, ${start[1]})`, Math.max(-255, Math.min(255, start[0])), start[1] - 18, '#c62828');
+
+    if (at) turtle(at.x, at.y, at.heading);
+    else turtle(0, 0, 0);
+}
+
+// ---- Playing -------------------------------------------------------------
+const started = Date.now();
+const tally = { shapes: 0, matched: 0, perfect: 0, runs: 0, total: 0 };
+let tried = false;
+
+$('code').addEventListener('submit', e => {
+    e.preventDefault();
+    cancelAnimationFrame(frame);
+    let result;
+    try { result = execute(true); }
+    catch (error) { $('feedback').textContent = error.message; return; }
+
+    const points = match(result.lines);
+    tally.runs++;
+    if (!tried) { tried = true; tally.shapes++; }
+    const finish = () => {
+        if (points > best) {
+            tally.total += points - best;
+            if (points >= 90 && best < 90) tally.matched++;
+            if (points === 100) tally.perfect++;
+            best = points;
+            showScore();
+        }
+        $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
+            : `${points}% match. ${points >= 90 ? 'Excellent!' : points >= 60 ? 'Close! Check your numbers.' : 'Keep trying.'} Best for this shape: ${best}`;
+    };
+
+    // draw the turtle's path a bit at a time
+    const began = performance.now(), length = Math.max(1, result.lines.length);
+    const step = now => {
+        const done = Math.min(length, (now - began) / 1200 * length), whole = Math.floor(done);
+        const shown = result.lines.slice(0, whole);
+        let at = result;
+        if (done < result.lines.length) {
+            const [a, b, c, d] = result.lines[whole], t = done - whole;
+            at = { x: a + (c - a) * t, y: b + (d - b) * t, heading: Math.atan2(d - b, c - a) * 180 / Math.PI };
+            shown.push([a, b, at.x, at.y]);
+        }
+        draw(shown, at);
+        if (done < length) frame = requestAnimationFrame(step);
+        else finish();
+    };
+    $('feedback').textContent = 'Drawing...';
+    frame = requestAnimationFrame(step);
+});
+
+function moveOn() {
+    banked += best;
+    tried = false;
+    newShape();
+}
+$('next').addEventListener('click', moveOn);
+$('levels').addEventListener('click', e => {
+    if (!e.target.dataset.level || e.target.dataset.level === level) return;
+    level = e.target.dataset.level;
+    [...$('levels').children].forEach(b => b.classList.toggle('active', b === e.target));
+    moveOn();
+});
+
+setInterval(() => {
+    const t = Math.floor((Date.now() - started) / 1000);
+    $('timer').textContent = `Time: ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}, 1000);
+
+// the rows for "Share results" on this page
+window.shareRows = (seconds, clock) => [
+    ['Total time taken', clock(seconds)],
+    ['Average time per matched shape', tally.matched ? clock(seconds / tally.matched) : '-'],
+    ['Shapes tried', tally.shapes],
+    ['Shapes matched (90% or more)', tally.matched],
+    ['Perfect matches', tally.perfect],
+    ['Average best match', tally.shapes ? `${Math.round(tally.total / tally.shapes)}%` : '-'],
+    ['Times code was run', tally.runs]
+];
+
+newShape();
+</script>
+<script src="background.js" defer></script>
+</body>
+</html>

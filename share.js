@@ -36,7 +36,8 @@ const Stats = (() => {
         write(score, 240, 480, 150, '#1e7b1e', 'bold', 320);
 
         const tries = s.right + s.wrong;
-        const rows = [
+        // a page can bring its own rows (the turtle page does)
+        const rows = window.shareRows ? window.shareRows(seconds, clock) : [
             ['Total time taken', clock(seconds)],
             ['Average time per correct answer', s.right ? clock(seconds / s.right) : '-'],
             ['Correct answers', s.right],
