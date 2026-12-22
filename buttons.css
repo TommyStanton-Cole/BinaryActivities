@@ -44,3 +44,7 @@ button:active:not(:disabled)::after, .home-button a:active::after, .card:active:
     inset: -6px;
 }
 .card { position: relative; }
+
+/* A mouse that slips while pressing should still click, not drag the link or select its text */
+a, img { -webkit-user-drag: none; }
+button, .card, .home-button, .links a { -webkit-user-select: none; user-select: none; }
