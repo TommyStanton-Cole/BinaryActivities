@@ -156,6 +156,7 @@ function input(key, word) {
     const box = document.createElement('input');
     if (word) box.className = 'word';
     // grow to fit a longer sum
+    box.addEventListener('input', () => box.classList.remove('bad'));
     box.addEventListener('input', () => box.style.width = box.value.length > (word ? 9 : 4) ? `${box.value.length + 2}ch` : '');
     box.setAttribute('aria-label', word ? 'Missing command' : 'Missing number');
     blanks.set(key, box);
@@ -215,11 +216,12 @@ function calc(text) {
 }
 
 // the same walk as run(), but reading the boxes (or the model answers for the target)
-function execute(fromBoxes) {
+function execute(fromBoxes, only) { // only: read just that one box, model answers for the rest
+    const reads = key => fromBoxes && (only === undefined || key === only);
     const prepare = list => list.map(command => {
         const [word, arg, extra] = command;
         if (word === 'for') return ['for', arg, prepare(extra)];
-        if (extra !== 'word' || !fromBoxes) return [word, arg];
+        if (extra !== 'word' || !reads(command)) return [word, arg];
         const box = blanks.get(command), typed = WORDS[box.value.trim().replace(/\(\)$/, '').toLowerCase()];
         box.classList.toggle('bad', !typed);
         if (!typed) throw new Error('Check the missing command words, e.g. left, right, penup.');
@@ -227,7 +229,7 @@ function execute(fromBoxes) {
     });
     return run(prepare(program), (v, whole) => {
         if (typeof v === 'number') return v;
-        if (!fromBoxes) return v.b;
+        if (!reads(v)) return v.b;
         const box = blanks.get(v), typed = box.value.trim(), n = typed ? calc(typed) : NaN;
         const ok = Number.isFinite(n) && Math.abs(n) <= 1000;
         box.classList.toggle('bad', !ok);
@@ -239,6 +241,26 @@ function execute(fromBoxes) {
         }
         return n;
     });
+}
+
+// ---- Which blank is wrong? -----------------------------------------------
+// Tries each typed answer on its own with the model answers for everything else.
+function wrongBoxes() {
+    return [...blanks].filter(([key]) => {
+        try { return match(execute(true, key).lines) < 100; }
+        catch { return true; }
+    }).map(([, box]) => box);
+}
+
+// Names the line to look at and gives a nudge about it
+function guide(box) {
+    const text = [...box.parentElement.childNodes].map(n => n.value ?? n.textContent).join('').trim();
+    const tip = box.classList.contains('word') ? 'Which command should this be?'
+        : /^for /.test(text) ? 'How many times does the pattern repeat?'
+        : /^goto/.test(text) ? 'Look at the red Start point on the picture.'
+        : /^(forward|fd)/.test(text) ? (text.includes('i *') ? 'How much longer is each side than the one before?' : 'Compare it with the orange side lengths on the picture.')
+        : 'Check the angle. The turtle turns by the outside angle, and a full turn is 360.';
+    return `Check the red box in ${text.replace(/:$/, '')}. ${tip}`;
 }
 
 // ---- A new shape ---------------------------------------------------------
@@ -297,7 +319,7 @@ function covered(points, lines) {
 }
 
 // every point of one drawing on the other, allowing only for rounding
-const onTop = (points, lines) => points.every(p => lines.some(l => distance(p, l) <= 0.6));
+const onTop = (points, lines) => points.every(p => lines.some(l => distance(p, l) <= 0.4));
 
 // both ways round, so missing parts and extra scribbles each cost points
 function match(mine) {
@@ -390,6 +412,7 @@ $('code').addEventListener('submit', e => {
     catch (error) { $('feedback').textContent = error.message; return; }
 
     const points = match(result.lines);
+    const wrong = points < 100 ? wrongBoxes() : [];
     tally.runs++;
     if (!tried) { tried = true; tally.shapes++; }
     const finish = () => {
@@ -401,8 +424,9 @@ $('code').addEventListener('submit', e => {
             showScore();
             Stats.level(banked + best);
         }
+        wrong.forEach(box => box.classList.add('bad'));
         $('feedback').textContent = points === 100 ? 'Perfect match! +100 points'
-            : `${points}% match. ${points >= 90 ? 'So close, but not exact. Check your numbers.' : points >= 60 ? 'Close! Check your numbers.' : 'Keep trying.'} Best for this shape: ${best}`;
+            : `${points}% match. ${wrong.length ? guide(wrong[0]) : 'Check your numbers.'}${wrong.length > 1 ? ` (${wrong.length} boxes to fix)` : ''} Best for this shape: ${best}`;
     };
 
     // draw the turtle's path a bit at a time
