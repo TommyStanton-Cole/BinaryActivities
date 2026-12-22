@@ -168,10 +168,10 @@ function writeCode(list, indent) {
             line(indent, indent ? 'for j in range(' : 'for i in range(', part(arg), '):');
             return writeCode(extra, indent + 1);
         }
-        if (word === 'goto') return line(indent, 't.goto(', part(arg[0]), ', ', part(arg[1]), ')');
+        if (word === 'goto') return line(indent, 'goto(', part(arg[0]), ', ', part(arg[1]), ')');
         const call = extra === 'word' ? input(command, true) : word;
-        if (arg && arg.step !== undefined) return line(indent, 't.', call, `(${arg.i} + i * `, part(arg.step), ')');
-        line(indent, 't.', call, '(', ...(arg === null || arg === undefined ? [] : [part(arg)]), ')');
+        if (arg && arg.step !== undefined) return line(indent, call, `(${arg.i} + i * `, part(arg.step), ')');
+        line(indent, call, '(', ...(arg === null || arg === undefined ? [] : [part(arg)]), ')');
     });
 }
 
@@ -214,8 +214,7 @@ function newShape() {
 
     program = [up, ['goto', [B(start[0]), B(start[1])]], down, ...body];
     $('code').textContent = '';
-    line(0, 'import turtle');
-    line(0, 't = turtle.Turtle()');
+    line(0, 'from turtle import *');
     writeCode(program, 0);
     target = execute(false).lines;
     best = 0;
@@ -320,7 +319,7 @@ function draw(mine, at) {
     // hint: where to start
     ctx.fillStyle = '#c62828';
     ctx.beginPath(); ctx.arc(X(start[0]), Y(start[1]), 6, 0, 2 * Math.PI); ctx.fill();
-    label(`Start (${start[0]}, ${start[1]})`, Math.max(-255, Math.min(255, start[0])), start[1] - 18, '#c62828');
+    label(`Start (${start[0]}, ${start[1]})`, Math.max(-255, Math.min(255, start[0])), start[1] - 32, '#c62828');
 
     if (at) turtle(at.x, at.y, at.heading);
     else turtle(0, 0, 0);
@@ -356,7 +355,7 @@ $('code').addEventListener('submit', e => {
     // draw the turtle's path a bit at a time
     const began = performance.now(), length = Math.max(1, result.lines.length);
     const step = now => {
-        const done = Math.min(length, (now - began) / 1200 * length), whole = Math.floor(done);
+        const done = Math.max(0, Math.min(length, (now - began) / 1200 * length)), whole = Math.floor(done);
         const shown = result.lines.slice(0, whole);
         let at = result;
         if (done < result.lines.length) {
