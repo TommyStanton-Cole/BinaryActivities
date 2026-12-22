@@ -15,7 +15,7 @@ const Stats = (() => {
 
     const clock = secs => secs < 60 ? `${+secs.toFixed(1)} sec` : `${Math.floor(secs / 60)} min ${Math.round(secs) % 60} sec`;
 
-    function picture(name, when, score, seconds, timings) {
+    function picture(name, when, score, seconds) {
         const canvas = document.createElement('canvas');
         canvas.width = 1200; canvas.height = 675; // same shape as a widescreen slide
         const c = canvas.getContext('2d');
@@ -37,6 +37,8 @@ const Stats = (() => {
 
         const tries = s.right + s.wrong;
         const rows = [
+            ['Total time taken', clock(seconds)],
+            ['Average time per correct answer', s.right ? clock(seconds / s.right) : '-'],
             ['Correct answers', s.right],
             ['Wrong attempts', s.wrong],
             ['Accuracy', tries ? `${Math.round(100 * s.right / tries)}%` : '-'],
@@ -45,11 +47,6 @@ const Stats = (() => {
             ['Skipped', s.skips],
             ['Quick questions right first time', `${s.quizFirst} of ${s.quizzes}`]
         ];
-        if (timings) {
-            rows.unshift(
-                ['Total time taken', clock(seconds)],
-                ['Average time per correct answer', s.right ? clock(seconds / s.right) : '-']);
-        }
         const height = 420 / rows.length;
         rows.forEach(([label, value], i) => {
             const y = 190 + i * height, baseline = y + height / 2 + 11;
@@ -71,22 +68,20 @@ const Stats = (() => {
         box.className = 'share';
         box.innerHTML = `<h2>Your results</h2>
             <label>Your name: <input class="name" maxlength="30" autocomplete="off"></label>
-            <label class="timings"><input type="checkbox" checked> Show total and average time</label>
             <img alt="Picture of your results">
             <div><button type="button" class="copy">Copy picture</button>
                 <a download="results.png">Download picture</a>
                 <button type="button" class="shut">Close</button></div>
             <p role="status">Copy, then paste into your Digital Workbook.</p>`;
         document.body.append(box);
-        const input = box.querySelector('.name'), timings = box.querySelector('[type=checkbox]'), status = box.querySelector('p');
+        const input = box.querySelector('.name'), status = box.querySelector('p');
         let blob;
         const redraw = () => {
-            const canvas = picture(input.value.trim(), when, score, seconds, timings.checked);
+            const canvas = picture(input.value.trim(), when, score, seconds);
             box.querySelector('img').src = box.querySelector('a').href = canvas.toDataURL('image/png');
             canvas.toBlob(b => blob = b, 'image/png');
         };
         input.addEventListener('input', redraw);
-        timings.addEventListener('change', redraw);
         box.querySelector('.copy').addEventListener('click', async () => {
             try {
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -111,7 +106,6 @@ const Stats = (() => {
             .share::backdrop { background: rgba(0,0,0,0.6); }
             .share h2 { margin: 0 0 10px; }
             .share input.name { font-size: 18px; padding: 4px 8px; }
-            .share .timings { display: block; margin-top: 8px; }
             .share img { display: block; width: 100%; margin: 12px 0 4px; border: 1px solid #888; }
             .share p { margin: 10px 0 0; font-weight: bold; }`;
         document.head.append(style);
