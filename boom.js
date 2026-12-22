@@ -2,8 +2,8 @@
 // each bigger than the last: Boom.fire(8) is Ruler of the Motherboard.
 const Boom = (() => {
     //          digits, bursts, speed, size
-    const TIERS = [[24, 1, 4, 18], [90, 1, 7, 22], [150, 2, 8, 24], [220, 3, 9, 26], [300, 4, 10, 28],
-        [400, 5, 11, 30], [520, 6, 12, 32], [700, 8, 13, 34], [1000, 14, 14, 38]];
+    const TIERS = [[24, 1, 4, 18], [120, 3, 7, 22], [200, 5, 8, 24], [280, 7, 9, 26], [360, 9, 10, 28],
+        [440, 11, 11, 30], [540, 13, 12, 32], [660, 15, 13, 34], [820, 17, 14, 38]];
     const COLOURS = [['#1e9e1e', '#32CD32'], ['#e0913c', '#8a4b12'], ['#c8d0da', '#5b6b80'], ['#ffd700', '#b8860b'], ['#7fe9ff', '#1565c0'],
         ['#39ff14', '#00c2ff'], ['#c77dff', '#ff4fd8'], ['#ff4fd8', '#00e5ff', '#ffe600'], ['#39ff14', '#ff3b30', '#ffe600', '#00e5ff', '#ff4fd8', '#ffffff']];
     let canvas, c, bits = [], rings = [], frame, last;
@@ -46,13 +46,31 @@ const Boom = (() => {
         }
     }
 
+    // each kind of digit is drawn once, then copied, so hundreds stay smooth on school machines
+    const stamps = new Map();
+    function stamp(text, colour) {
+        let picture = stamps.get(text + colour);
+        if (picture) return picture;
+        picture = document.createElement('canvas');
+        picture.width = picture.height = 64;
+        const p = picture.getContext('2d');
+        p.font = 'bold 52px monospace';
+        p.textAlign = 'center';
+        p.textBaseline = 'middle';
+        p.lineJoin = 'round';
+        p.lineWidth = 5; // a dark edge, so pale digits show on the white card
+        p.strokeStyle = '#081a33';
+        p.strokeText(text, 32, 34);
+        p.fillStyle = colour;
+        p.fillText(text, 32, 34);
+        stamps.set(text + colour, picture);
+        return picture;
+    }
+
     function draw(now) {
         const step = Math.min(3, (now - last) / 16.7); // same speed on any screen
         last = now;
         c.clearRect(0, 0, innerWidth, innerHeight);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.lineJoin = 'round';
         rings = rings.filter(r => {
             if ((r.wait -= step) > 0) return true;
             r.age += step;
@@ -78,12 +96,8 @@ const Boom = (() => {
             c.translate(b.x, b.y);
             c.rotate(b.turn);
             c.globalAlpha = Math.min(1, (b.life - b.age) / 20);
-            c.font = `bold ${Math.round(b.size)}px monospace`;
-            c.lineWidth = 3; // a dark edge, so pale digits show on the white card
-            c.strokeStyle = '#081a33';
-            c.strokeText(b.text, 0, 0);
-            c.fillStyle = b.colour;
-            c.fillText(b.text, 0, 0);
+            const side = b.size * 64 / 52;
+            c.drawImage(stamp(b.text, b.colour), -side / 2, -side / 2, side, side);
             c.restore();
             return true;
         });
@@ -107,9 +121,15 @@ const Boom = (() => {
         const [digits, bursts] = TIERS[tier];
         const each = Math.round(digits / bursts);
         burst(tier, x, y, each, 0);
-        for (let i = 1; i < bursts; i++) burst(tier, random(0.12, 0.88) * innerWidth, random(0.12, 0.7) * innerHeight, each, i * 14);
+        // the rest get a strip of the page each, in a random order, so they reach right across it
+        const strips = Array.from({ length: bursts - 1 }, (_, i) => (i + 0.5) / (bursts - 1));
+        for (let i = strips.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [strips[i], strips[j]] = [strips[j], strips[i]];
+        }
+        strips.forEach((across, i) => burst(tier, (0.05 + 0.9 * across) * innerWidth, random(0.15, 0.7) * innerHeight, each, (i + 1) * 12));
         if (tier >= 7) rain(tier, tier === 8 ? 450 : 180);
-        if (tier === 8) burst(tier, innerWidth / 2, innerHeight * 0.45, 400, bursts * 14 + 20); // the finale
+        if (tier === 8) burst(tier, innerWidth / 2, innerHeight * 0.45, 400, bursts * 12 + 20); // the finale
 
         const card = document.querySelector('.container');
         if (tier >= 5 && card) { // shake the page
