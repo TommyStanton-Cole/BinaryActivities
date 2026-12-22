@@ -9,7 +9,7 @@ const Stats = (() => {
         [400, '🤖', 'Cyborg'], [500, '🧙', 'Binary Wizard'], [750, '🦄', 'Mythical Byte'], [1000, '🌌', 'Ruler of the Motherboard']];
     let reached = -1; // the highest award so far
 
-    function popup(title, line, colour) {
+    function popup(title, line, colour, stay = false) {
         let stack = document.getElementById('popups');
         if (!stack) {
             stack = document.createElement('div');
@@ -22,11 +22,26 @@ const Stats = (() => {
         box.className = 'popup';
         box.style.cssText = `background:${colour};color:white;border:3px solid white;border-radius:14px;padding:12px 26px;max-width:88vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.4)`;
         box.innerHTML = `<div style="font-size:26px;font-weight:bold">${title}</div><div style="font-size:17px">${line}</div>`;
+        const go = () => box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => box.remove());
+        if (stay) { // awards stay longer and can be closed
+            stack.querySelector('.stay')?.remove();
+            box.classList.add('stay');
+            box.style.position = 'relative';
+            box.style.padding = '16px 56px';
+            box.style.pointerEvents = 'auto';
+            const shut = document.createElement('button');
+            shut.type = 'button';
+            shut.textContent = '\u2715';
+            shut.setAttribute('aria-label', 'Close');
+            shut.style.cssText = 'position:absolute;top:6px;right:6px;width:40px;height:40px;margin:0;padding:0;border:2px solid white;border-radius:8px;background:#c62828;color:white;font-size:20px;font-weight:bold;cursor:pointer';
+            shut.addEventListener('click', () => box.remove());
+            box.append(shut);
+        }
         stack.append(box);
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             box.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1 }, { transform: 'scale(1)' }], 350);
         }
-        setTimeout(() => box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => box.remove()), 2600);
+        setTimeout(go, stay ? 8000 : 2600);
     }
 
     // a page can ask for bigger targets (turtle shapes are worth more)
@@ -37,8 +52,17 @@ const Stats = (() => {
         while (now + 1 < AWARDS.length && score >= AWARDS[now + 1][0] * scale()) now++;
         if (now === reached) return;
         reached = now;
+        showLevel();
         const [, icon, name] = AWARDS[now], after = AWARDS[now + 1];
-        popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0] * scale()} points` : 'Well done! You have reached the very top!', '#6f42c1');
+        popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0] * scale()} points` : 'Well done! You have reached the very top!', '#6f42c1', true);
+    }
+
+    const levelName = () => reached < 0 ? `Bronze at ${AWARDS[0][0] * scale()}` : `${AWARDS[reached][1]} ${AWARDS[reached][2]}`;
+
+    // the badge beside the score
+    function showLevel() {
+        const badge = document.getElementById('level');
+        if (badge) badge.textContent = reached < 0 ? `🎯 ${levelName()}` : levelName();
     }
 
     // returns true when this streak earns a bonus
@@ -106,12 +130,14 @@ const Stats = (() => {
             ...(document.querySelector('#skip, #passButton') ? [['Skipped', s.skips]] : []), // only games with a skip button
             ['Second chance questions correct', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None needed']
         ];
+        rows.push(['Level reached', reached < 0 ? 'No award yet' : levelName()]);
         const height = 420 / rows.length;
         rows.forEach(([label, value], i) => {
             const y = 190 + i * height, baseline = y + height / 2 + 11;
             c.fillStyle = i % 2 ? 'white' : '#eef3fa'; c.fillRect(460, y, 680, height);
             c.textAlign = 'left'; write(label, 484, baseline, 30, 'black', 'normal', 440);
-            c.textAlign = 'right'; write(String(value), 1116, baseline, 32, '#1565c0', 'bold', 180);
+            const used = Math.min(c.measureText(label).width, 440); // the value gets the rest of the row
+            c.textAlign = 'right'; write(String(value), 1116, baseline, 32, '#1565c0', 'bold', 610 - used);
         });
         c.textAlign = 'center';
         write('stanton-cole.netlify.app  •  Mr Stanton-Cole', 600, 650, 22, 'gray', 'normal');
@@ -175,6 +201,12 @@ const Stats = (() => {
         button.innerHTML = '&#128203; Share results';
         button.addEventListener('click', open);
         document.querySelector('.container .credit').before(button);
+
+        const badge = document.createElement('span');
+        badge.id = 'level';
+        badge.style.cssText = 'margin:0 auto 0 10px;align-self:center;min-width:0;padding:4px 12px;border-radius:999px;background:#6f42c1;color:white;font-size:clamp(13px,2.6vw,18px);font-weight:bold;line-height:1.3';
+        document.getElementById('score')?.after(badge);
+        showLevel();
     });
 
     return api;
