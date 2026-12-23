@@ -11,6 +11,7 @@
         hex2: { base: 8, perBit: 1 },
         add8: { base: 14, perBit: 0.8 },
         extra: [3, 2, 1],                      // extra seconds for the first few chips of each level
+        again: 3,                              // and when having another go at one they got wrong
         extraFirst: [2, 1.3, 0.7],             // and for the very first level
         faster: 0.02,                          // in the last level each chip has 2% less time
         fastest: 0.7,                          // down to 70% of the full time
@@ -20,14 +21,15 @@
         surge: 620                         // speed once the switches lock
     };
     // ---- Levels, in order. The last one goes on for ever. ----
+    // chips: how many to get right. A wrong one comes back until it is right, so nobody moves on without it
     // note: what to tell them as the level starts. hard: left out of easy mode
     const ALL_LEVELS = [
-        { kind: 'denary4', name: '4 bits', chips: 4 },
-        { kind: 'denary8', name: '8 bits', chips: 5, say: 'Now 8 bits!' },
-        { kind: 'hex1', name: 'Hex', chips: 5, hard: true, note: ['Hex!', 'A=10  B=11  C=12', 'D=13  E=14  F=15'] },
-        { kind: 'add4', name: 'Adding', chips: 5, note: ['Adding!', '1+1 = 0, carry 1', 'Overflow goes in the 16'] },
-        { kind: 'shift', name: 'Shifts', chips: 5, hard: true, note: ['Shifts!', 'Double: left 1.  Halve: right 1', 'Quadruple: left 2.  Quarter: right 2'] },
-        { kind: 'hex2', name: 'Two-digit hex', chips: 4, hard: true, note: ['Two-digit hex!', 'Left digit: left 4 switches', 'Right digit: right 4'] },
+        { kind: 'denary4', name: '4 bits', chips: 6 },
+        { kind: 'denary8', name: '8 bits', chips: 8, say: 'Now 8 bits!' },
+        { kind: 'hex1', name: 'Hex', chips: 8, hard: true, note: ['Hex!', 'A=10  B=11  C=12', 'D=13  E=14  F=15'] },
+        { kind: 'add4', name: 'Adding', chips: 8, note: ['Adding!', '1+1 = 0, carry 1', 'Overflow goes in the 16'] },
+        { kind: 'shift', name: 'Shifts', chips: 8, hard: true, note: ['Shifts!', 'Double: left 1.  Halve: right 1', 'Quadruple: left 2.  Quarter: right 2'] },
+        { kind: 'hex2', name: 'Two-digit hex', chips: 6, hard: true, note: ['Two-digit hex!', 'Left digit: left 4 switches', 'Right digit: right 4'] },
         { kind: 'mix', name: 'Everything mixed', chips: Infinity, say: 'Mix it up!' }
     ];
     const HARD_POINTS = 2;                      // hard mode scores this many times as much
@@ -55,7 +57,7 @@
     function seconds(s) {
         const pace = PACE[s.kind], mixed = LEVELS[s.l].kind === 'mix';
         const extra = mixed ? 0 : (s.l ? PACE.extra : PACE.extraFirst)[s.k] || 0;
-        return (pace.base + pace.perBit * ones(s.target)) * (mixed ? Math.max(PACE.fastest, 1 - PACE.faster * s.k) : 1) + extra;
+        return (pace.base + pace.perBit * ones(s.target)) * (mixed ? Math.max(PACE.fastest, 1 - PACE.faster * s.k) : 1) + extra + (s.again ? PACE.again : 0);
     }
 
     const $ = id => document.getElementById(id);
@@ -142,10 +144,11 @@
         }
         lastTarget = q.target;
         const hex = q.target.toString(16).toUpperCase().padStart(kind === 'hex2' ? 2 : 1, '0'), t = q.target;
-        const working = { hex1: `${hex} = ${t}`, add4: `${q.a}+${q.b}`, shift: q.times > 1 ? `${q.v} \u00D7 ${q.times}` : `${q.v} \u00F7 ${1 / q.times}` }[kind];
+        const working = { hex1: `${hex} = ${t}`, hex2: hex.split('').map(h => `${h}=${parseInt(h, 16)}`).join('  '), add4: `${q.a}+${q.b}`, add8: `${q.a}+${q.b}`, shift: q.times > 1 ? `${q.v} \u00D7 ${q.times}` : `${q.v} \u00F7 ${1 / q.times}` }[kind];
         if (kind === 'hex1' || kind === 'hex2') { q.top = 'Hex'; q.shown = hex; }
         else q.shown = `${t}`;
-        q.clue = k < 2 && working || '';        // a clue for the first two of each level
+        q.working = working || '';
+        q.clue = k < 2 ? q.working : '';        // a clue for the first two of each level
         q.make = q.top === 'Needs' ? `Make ${t}` : q.top === 'Hex' ? `Hex ${hex}` : kind === 'shift' ? `${q.top} ${q.v < 16 ? bin(q.v, 4) : bin(q.v, 8)}` : kind === 'add4' ? q.rows.join(' + ') : 'Add these';
         // the full answer, for after a mistake
         const sum = [...Array(q.n)].map((_, i) => t & 1 << (q.n - 1 - i)).filter(Boolean).join('+');
@@ -154,16 +157,16 @@
             : q.a ? `${q.a}+${q.b} = ${t}${add}` : kind === 'shift' ? `${working} = ${t}${add}` : `${t} = ${sum}`;
         return q;
     }
-    function add() {
+    function add(again) { // again: a question to ask again
         const i = next++, { l, k } = levelOf(i), last = stages[stages.length - 1], u = last ? last.end : 0, at = u + GAP;
         let kind = LEVELS[l].kind;
-        if (kind === 'mix') {                   // anything but the same kind twice running
+        if (kind === 'mix' && !again) {         // anything but the same kind twice running
             const kinds = ['denary8', k < 8 ? 'add4' : 'add8', ...hard ? ['hex1', 'hex2', 'shift'] : []].filter(x => x !== lastKind);
             kind = kinds[any(0, kinds.length - 1)];
         }
-        lastKind = kind;
-        const q = question(kind, LEVELS[l].kind === 'mix' ? 9 : k);
-        stages.push({ ...q, i, l, k, u, fan: at - 145, at, stop: at - 38, join: at + 52, end: at + 165, on: Array(q.n).fill(false), time: 0, lock: false, done: false });
+        const q = again || question(kind, LEVELS[l].kind === 'mix' ? 9 : k);
+        lastKind = q.kind;
+        stages.push({ ...q, again: !!again, i, l, k, u, fan: at - 145, at, stop: at - 38, join: at + 52, end: at + 165, on: Array(q.n).fill(false), time: 0, lock: false, done: false });
     }
     // stop the game to say something; a tap carries on
     function tell(tip) {
@@ -232,7 +235,7 @@
             if (front >= running.end - 30) arrive(running);
             return;
         }
-        const s = current(), begins = s.i === from ? 0 : s.u - 30;
+        const s = current(), begins = s.u ? s.u - 30 : 0;
         s.time += dt;
         const share = Math.min(1, s.time / seconds(s));
         front = begins + (s.stop - begins) * (s.kind === 'denary4' ? PACE.fourCurve : PACE.eightCurve)(share);
@@ -263,7 +266,12 @@
                 setTimeout(gameOver, 1100);
                 return update();
             }
-            verdict = { time: 2.8, lines: [`Sent ${sent}, needed ${s.target}`, `${off} off: -${lost} health`, s.answer] };
+            verdict = { time: 2.8, lines: [s.top === 'Needs' ? `Sent ${sent}, needed ${s.target}` : `Sent ${sent}: too ${sent > s.target ? 'high' : 'low'}`, `${off} off: -${lost} health`, 'Try that one again!'] };
+            // the boards already on their way are replaced, starting with the same question and a clue
+            stages.length = stages.indexOf(s) + 1;
+            next = s.i;
+            const { kind, n, rows, top, shown, make, working, answer, target } = s;
+            add({ kind, n, rows, top, shown, make, working, answer, target, clue: working });
         } else {
             const times = hard ? HARD_POINTS : 1;
             chips++; streak++; score += (10 + s.early) * times;
@@ -278,11 +286,13 @@
                 pops.push({ x: W / 2, y: y - 100, text: `${streak} in a row: +${gain} health`, life: 1.8, colour: '#8dff9b' });
             }
         }
-        const now = levelOf(s.i), then = levelOf(s.i + 1);
-        if (then.l !== now.l) {
-            if (LEVELS[then.l].say) say(LEVELS[then.l].say);
-            else explain(then.l);
-        } else if (LEVELS[now.l].kind === 'mix' && then.k % 6 === 0) say('Getting faster!');
+        if (sent === s.target) {
+            const now = levelOf(s.i), then = levelOf(s.i + 1);
+            if (then.l !== now.l) {
+                if (LEVELS[then.l].say) say(LEVELS[then.l].say);
+                else explain(then.l);
+            } else if (LEVELS[now.l].kind === 'mix' && then.k % 6 === 0) say('Getting faster!');
+        }
         if (stages[0] !== s) stages.shift();
         while (stages.length < 4) add();
         update();
@@ -303,7 +313,7 @@
     function modeWords() {
         $('modeLine').textContent = hard ? 'With hex and shifts. Double points!' : 'No hex or shifts';
         $('bestLine').textContent = best ? `Best ${hard ? 'hard' : 'easy'} score on this device: ${best}` : '';
-        for (const b of document.querySelectorAll('[data-hard]')) b.setAttribute('aria-pressed', (b.dataset.hard === 'yes') === hard);
+        $('mode').setAttribute('aria-checked', hard);
         for (const b of document.querySelectorAll('[data-from]')) b.hidden = !LEVELS.some(level => level.kind === b.dataset.from);
     }
     // rows for the picture that share.js makes
@@ -519,7 +529,7 @@
         box(W / 2 - 60, y - 37, 120, 74, 8, good ? HOT : burnt ? '#5a1712' : INK);
         const ink = good ? INK : 'white';
         write(good ? 'Powered' : s.top, W / 2, y - 22, 15, ink);
-        if (s.rows.length && !s.done) s.rows.forEach((row, r) => write((r ? '+' : '') + row, W / 2, y + (s.rows.length > 1 ? 1 + r * 22 : 10), 21, ink));
+        if (s.rows.length && !good) s.rows.forEach((row, r) => write((r ? '+' : '') + row, W / 2, y + (s.rows.length > 1 ? 1 + r * 22 : 10), 21, ink));
         else write(s.shown, W / 2, y + 11, 36, ink);
     }
 
@@ -550,7 +560,7 @@
     for (const b of document.querySelectorAll('[data-from]')) b.addEventListener('click', () => begin(starts[LEVELS.findIndex(level => level.kind === b.dataset.from)], true));
     // pointerdown, so a quick press on a phone counts straight away
     $('send').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); if (verdict) skipTip(); else send(); });
-    for (const b of document.querySelectorAll('[data-hard]')) b.addEventListener('click', () => { setMode(b.dataset.hard === 'yes'); keep('surgeHard', b.dataset.hard); best = loadBest(); begin(2, false); });
+    $('mode').addEventListener('click', () => { setMode(!hard); keep('surgeHard', hard ? 'yes' : 'no'); best = loadBest(); begin(2, false); });
     $('share').addEventListener('click', share);
     $('again').addEventListener('click', () => begin(from, true));
     $('toStart').addEventListener('click', () => begin(2, false));

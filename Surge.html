@@ -73,8 +73,17 @@
         #orStart { margin-bottom: 0; } .tall #keys { display: none; }
         .row { display: flex; gap: calc(7 * var(--u)); }
         .row button { flex: 1; margin-top: calc(6 * var(--u)); padding: 0; font-size: calc(15 * var(--u)); background: #1565c0; border: 0; color: white; }
-        #modes button { background: #dfe9e4; color: #10241c; }
-        #modes button[aria-pressed=true] { background: #1e7b1e; color: white; } #modes [data-hard=yes][aria-pressed=true] { background: #c62828; }
+        /* the easy / hard switch: the knob slides, and the side it is on lights up */
+        .panel #mode { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); background: none; box-shadow: none; padding: 0; font-size: calc(22 * var(--u)); }
+        #mode span { flex: 1; color: #66756d; transition: color 0.2s; }
+        #mode span:first-child { text-align: right; }
+        #mode span:last-child { text-align: left; }
+        #mode[aria-checked=false] span:first-child { color: #1e7b1e; }
+        #mode[aria-checked=true] span:last-child { color: #c62828; }
+        #mode i { position: relative; width: calc(92 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); background: #1e7b1e; box-shadow: inset 0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,0.4); transition: background 0.2s; }
+        #mode i::before { content: ''; position: absolute; top: calc(4 * var(--u)); left: calc(4 * var(--u)); width: calc(38 * var(--u)); height: calc(38 * var(--u)); border-radius: 50%; background: white; box-shadow: 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(0,0,0,0.5); transition: left 0.2s; }
+        #mode[aria-checked=true] i { background: #c62828; }
+        #mode[aria-checked=true] i::before { left: calc(50 * var(--u)); }
         .panel #modeLine { margin: calc(8 * var(--u)) 0 0; }
         .bits { display: flex; justify-content: center; gap: calc(4 * var(--u)); margin: calc(12 * var(--u)) 0; }
         .bits div { flex: 0 1 calc(44 * var(--u)); font-size: calc(13 * var(--u)); font-weight: bold; }
@@ -109,7 +118,7 @@
     <p>Flip the right switches</p>
     <p>Press <b>Send it!</b> for a quick bonus</p>
     <p>Wrong answers cost health</p>
-    <div class="row" id="modes"><button data-hard="no">Easy</button><button data-hard="yes">Hard &times;2</button></div>
+    <button id="mode" role="switch" aria-checked="false" aria-label="Hard mode"><span>Easy</span><i></i><span>Hard &times;2</span></button>
     <p class="small" id="modeLine"></p>
     <button class="go" data-from="denary4">Play</button>
     <p class="small" id="orStart">Or start from:</p>
