@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/x-icon" href="icon.ico">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bit Dash</title>
+<style>
+@font-face{font-family:Lexend;src:url(lexend.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--h:190;--ink:#1d2340;--key:#fffaf0;--edge:#d9cdb8;--sticky:#ffdb4d;--on:#35cf7c;--red:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#a9e2ee;color:var(--ink);font:500 16px/1.45 Lexend,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3,button,.big{font-weight:800;margin:0;line-height:1.1}
+h2{font-size:32px;letter-spacing:-.02em}
+p{margin:0}
+[hidden]{display:none!important}
+/* every button is a keycap */
+button{font-family:inherit;font-size:17px;color:var(--ink);background:var(--key);border:0;border-radius:12px;min-height:46px;padding:10px 18px;cursor:pointer;box-shadow:0 5px 0 var(--edge),0 7px 0 2px rgba(29,35,64,.18);touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button.go{background:var(--red);color:#fff;box-shadow:0 5px 0 #b93218,0 7px 0 2px rgba(29,35,64,.18)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.panel{background:hsl(var(--h) 62% 86%)}
+.wrap{width:100%;max-width:960px;margin:auto}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.top h2{flex:1}
+.purse{font-weight:800;font-size:19px;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+
+/* title */
+#title{justify-content:space-between;text-align:center}
+#title .home{position:absolute;top:14px;left:14px}
+#title .home img{display:block;width:44px;height:44px}
+#title h1{display:flex;flex-wrap:wrap;justify-content:center;gap:.06em .34em;font-size:clamp(48px,min(12vw,21vh),124px);margin-top:max(3vh,8px);line-height:1}
+#title h1 span{display:flex;gap:.08em}
+#title h1 i{font-style:normal;font-weight:900;width:1.02em;height:1.02em;line-height:.98em;border-radius:.2em;background:var(--key);box-shadow:0 .12em 0 var(--edge),0 .17em 0 .03em rgba(29,35,64,.22)}
+#title h1 i.a{background:var(--red);color:#fff;box-shadow:0 .12em 0 #b93218,0 .17em 0 .03em rgba(29,35,64,.22)}
+#title h1 i.b{background:var(--sticky);box-shadow:0 .12em 0 #c99a10,0 .17em 0 .03em rgba(29,35,64,.22)}
+#title .say{display:inline-block;font-size:clamp(16px,2.4vh,20px);font-weight:600;margin-top:28px;background:var(--key);padding:5px 16px;border-radius:999px}
+#title .go{font-size:clamp(24px,4.4vw,34px);padding:12px 54px;margin-bottom:16px;border-radius:16px}
+#title .tray{background:var(--ink);padding:0 20px 12px;border-radius:20px;max-width:100%}
+#title .tray button:not(.go){box-shadow:0 5px 0 var(--edge)}
+#title .tray .go{margin-top:-22px}
+#title .credit{font-size:14px;margin-top:14px;color:#fff}
+#title .credit a{color:#fff}
+
+/* levels */
+#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:18px 16px}
+.tile{--c:215;text-align:left;background:hsl(var(--c) 78% 72%);box-shadow:0 6px 0 hsl(var(--c) 45% 50%);padding:14px 16px;border-radius:14px;display:grid;gap:6px;align-content:start}
+.tile b{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.tile span{font-weight:500;font-size:15px;line-height:1.35}
+.bar{height:12px;border-radius:9px;background:rgba(29,35,64,.22);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:9px}
+.seg{display:inline-flex;gap:8px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 1px 0 #000;transform:translateY(4px)}
+.mode{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:22px}
+
+/* shop */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 12px;margin:12px 0 24px}
+.item{display:grid;justify-items:center;gap:4px;padding:12px 4px;font-size:15px}
+.item small{font-weight:500;font-size:13px}
+.item[aria-pressed=true]{background:var(--sticky);box-shadow:0 5px 0 #c99a10}
+.item canvas{width:60px;height:60px}
+
+/* how to */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:22px}
+.how h3{font-size:20px;margin-bottom:4px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:28px}
+table{border-collapse:collapse;width:100%;font-size:17px}
+td{padding:9px 6px;text-align:left;border-bottom:2px solid rgba(29,35,64,.15)}
+
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;padding:10px 14px}
+#hud button{pointer-events:auto;min-height:44px;width:48px;padding:0}
+.line{display:flex;align-items:center;gap:12px}
+.line .bar{flex:1;max-width:520px;margin:auto}
+.line .gap{flex:1}
+#pct{font-size:18px;text-align:right}
+#ask{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto 0;width:fit-content;padding:6px 16px 10px;border-radius:18px;background:rgba(255,250,240,.82)}
+#say{text-align:center}
+#prompt{font-size:clamp(26px,5.2vh,44px);white-space:nowrap;letter-spacing:-.02em}
+#sofar{color:#c2340f;font-weight:800;font-size:clamp(20px,3.4vh,28px);min-height:1.45em;font-variant-numeric:tabular-nums}
+#sum{font-weight:700;font-size:min(17px,4.1vw);line-height:1.3;min-height:1.3em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reg{--s:min(10vw,8.2vh,54px);display:grid;gap:3px 4px;justify-content:center}
+.reg div{width:var(--s);text-align:center;font-weight:800}
+.reg .v{font-weight:700;font-size:13px;line-height:1.2}
+.reg .o{font-size:calc(var(--s)*.5);line-height:1.1}
+.reg .a{height:var(--s);line-height:var(--s);font-size:calc(var(--s)*.6);border-radius:8px;background:rgba(29,35,64,.13)}
+.reg .a.next{box-shadow:inset 0 0 0 3px var(--ink)}
+.reg .a.one{background:var(--on)}
+.reg .a.zero{background:var(--ink);color:#fff}
+.reg .a.bad{background:var(--red);color:#fff}
+.reg .nib{margin-left:12px}
+@media(orientation:landscape) and (max-height:520px){#hud{padding-top:6px}#ask{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 22px;margin-top:-14px;padding:4px 16px 6px}#say{min-width:150px}#sum{grid-column:1/-1;font-size:15px}#prompt{font-size:26px}#sofar{font-size:19px;line-height:1.2}
+#title .say{margin-top:18px}#title .go{margin-bottom:12px}#title .credit{margin-top:8px}}
+
+/* end cards */
+#crash,#win,#pause{justify-content:center;text-align:center;background:rgba(29,35,64,.45)}
+.card{background:var(--key);border-radius:18px;padding:22px;width:min(520px,100%);display:grid;gap:13px;justify-items:center;margin:auto;box-shadow:0 8px 0 var(--edge)}
+.card .big{font-size:clamp(34px,10vh,60px);letter-spacing:-.03em}
+.card .reg{--s:min(9vw,44px)}
+.card .reg .a{background:#e6dfd0}.card .reg .a.one{background:var(--on)}.card .reg .a.zero{background:var(--ink)}.card .reg .a.bad{background:var(--red)}
+.card button:not(.go){background:#fff}
+.card input{font:800 26px Lexend,sans-serif;width:120px;text-align:center;text-transform:uppercase;padding:6px;border:3px solid var(--ink);border-radius:12px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+@keyframes pop{from{transform:scale(.85)}60%{transform:scale(1.03)}}
+@keyframes key{0%,16%,100%{transform:none}8%{transform:translateY(.1em)}}
+@media(prefers-reduced-motion:no-preference){.card{animation:pop .22s}#title h1 i{animation:key 3.2s infinite}}
+</style>
+</head>
+<body>
+<canvas id="game" role="img" aria-label="Bit Dash game. Tap, click or press space to jump."></canvas>
+
+<div id="hud" hidden>
+  <div class="line"><button id="bPause" aria-label="Pause">II</button><div class="bar" id="progBar"><i id="prog"></i></div><div class="gap" id="progGap"></div><div class="big" id="pct"></div></div>
+  <div id="ask"><div id="say"><div class="big" id="prompt"></div><div id="sofar"></div></div><div class="reg" id="reg"></div><div id="sum"></div></div>
+</div>
+
+<div class="screen" id="title">
+  <a class="home" draggable="false" href="index.html"><img draggable="false" src="home.png" alt="Home"></a>
+  <div><h1 aria-label="Bit Dash"><span aria-hidden="true"><i class="a">B</i><i style="animation-delay:.12s">I</i><i style="animation-delay:.24s">T</i></span><span aria-hidden="true"><i class="b" style="animation-delay:.36s">D</i><i style="animation-delay:.48s">A</i><i style="animation-delay:.6s">S</i><i style="animation-delay:.72s">H</i></span></h1><p class="say">Jump for 1. Run under for 0. Match the number.</p></div>
+  <div class="tray"><button class="go" id="bPlay">Play</button>
+  <div class="row"><button data-go="levels">Levels</button><button data-go="shop">Characters</button><button data-go="scores">Scores</button><button data-go="how">How to play</button><button data-go="settings">Settings</button></div>
+  <p class="credit">Mr Stanton-Cole &nbsp; <a href="privacy.html">Privacy</a> &nbsp; <a href="tos.html">Terms</a></p></div>
+</div>
+
+<div class="screen panel" id="levels" hidden><div class="wrap">
+  <div class="top"><button data-go="title">Back</button><h2>Pick a level</h2><span class="purse"></span></div>
+  <div id="tiles"></div>
+  <div class="mode"><div class="seg" id="modeSeg"><button data-m="0">Normal</button><button data-m="1">Practice</button></div><p id="modeText" style="flex:1 1 240px"></p></div>
+</div></div>
+
+<div class="screen panel" id="shop" hidden><div class="wrap">
+  <div class="top"><button data-go="title">Back</button><h2>Characters and trails</h2><span class="purse"></span></div>
+  <p>Earn gold stars by grabbing them, smashing walls and coming back each day.</p>
+  <div class="items" id="skins"></div><div class="items" id="trails"></div>
+</div></div>
+
+<div class="screen panel" id="scores" hidden><div class="wrap">
+  <div class="top"><button data-go="title">Back</button><h2>Top 10 on this device</h2></div>
+  <div id="board" class="boards"></div>
+</div></div>
+
+<div class="screen panel" id="how" hidden><div class="wrap">
+  <div class="top"><button data-go="title">Back</button><h2>How to play</h2></div>
+  <div class="how">
+    <div><h3>One button</h3><p>Tap, click or press space to jump. Jump over the drawing pins, and on to the books.</p></div>
+    <div><h3>Keys are bits</h3><p>Jump into a floating key to switch it on (1). Run under it to leave it off (0). Each key shows its place value.</p></div>
+    <div><h3>Match the number</h3><p>To make 5, jump into 4 and 1, because 4 + 1 = 5. Get it right and you smash the wall. Get it wrong and you crash.</p></div>
+    <div><h3>Hex Drive</h3><p>Each hex digit is 4 bits. A is 10, B is 11, up to F which is 15. Build the left digit first, then the right.</p></div>
+    <div><h3>Carry On</h3><p>Add the two binary numbers. Keys start at the 1s column, just like on paper. 1 + 1 is 0 carry 1, and 1 + 1 + 1 is 1 carry 1.</p></div>
+    <div><h3>Shift Storm</h3><p>Move every bit left or right, and fill the gaps with 0s. Left 1 doubles the number. Right 1 halves it, and bits that fall off the end are lost.</p></div>
+  </div>
+</div></div>
+
+<div class="screen panel" id="settings" hidden><div class="wrap" style="max-width:560px">
+  <div class="top"><button data-go="title">Back</button><h2>Settings</h2></div>
+  <table><tbody>
+  <tr><td>Music</td><td><div class="seg" id="sMusic"><button data-v="1">On</button><button data-v="0">Off</button></div></td></tr>
+  <tr><td>Sound effects</td><td><div class="seg" id="sSfx"><button data-v="1">On</button><button data-v="0">Off</button></div></td></tr>
+  <tr><td>Speed</td><td><div class="seg" id="sSpeed"><button data-v="0.75">Chill</button><button data-v="1">Normal</button><button data-v="1.2">Turbo</button></div></td></tr>
+  <tr><td>Screen shake</td><td><div class="seg" id="sShake"><button data-v="1">On</button><button data-v="0">Off</button></div></td></tr>
+  </tbody></table>
+</div></div>
+
+<div class="screen" id="pause" hidden><div class="card"><div class="big">Paused</div><div class="row"><button class="go" id="bResume">Carry on</button><button id="bRestart">Restart</button><button id="bMute"></button><button id="bQuit">Menu</button></div></div></div>
+
+<div class="screen" id="crash" hidden><div class="card"><div class="big" id="cPct"></div><p id="cWhy" style="font-size:18px;font-weight:600"></p><div class="reg" id="cReg"></div><p id="cTip"></p><div id="cSave" hidden><p>Top 10! Enter 3 letters (not your full name)</p><p style="margin-top:8px"><input id="tag" maxlength="3" autocomplete="off" aria-label="Your 3 letters"> <button id="bSave">Save</button></p></div><div class="row"><button class="go" id="bRetry">Go again</button><button id="bLevels">Menu</button></div></div></div>
+
+<div class="screen" id="win" hidden><div class="card"><div class="big">Level done!</div><p id="wText" style="font-size:18px"></p><div class="row"><button class="go" id="bNext">Next level</button><button id="bAgain">Play again</button><button id="bWinLevels">Levels</button></div></div></div>
+
+<script src="bitdash.js"></script>
+</body>
+</html>
