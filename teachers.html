@@ -53,8 +53,11 @@
 
         <h2>Collecting Results</h2>
         <p>The four number games and Turtle Shapes have a <b>Share results</b> button. Pupils type their name, press
-        <b>Copy picture</b> and paste it into their Digital Workbook. The name is only drawn onto the picture: it is not
+        <b>Copy picture</b> and paste it into their <span id="nib" style="user-select:none;touch-action:manipulation">Digital Workbook</span>. The name is only drawn onto the picture: it is not
         stored or sent anywhere. Results reset if the page is reloaded, so pupils should share before leaving.</p>
+        <p><b>Homework code:</b> once a pupil scores 150 points in a number game (about 15 questions), or 100 in Turtle
+        Shapes (about 10 Easy shapes), the homework code row turns green and <b>Copy homework code</b> unlocks. Pupils can
+        paste it into a Google Form of your own.</p>
 
         <h2>Extra Tools</h2>
         <p><label><input type="checkbox" id="flashubit"> Show flashuBit on the menu (experimental, not working at the moment)</label><br>
@@ -82,6 +85,20 @@ document.getElementById('bit').addEventListener('click', () => {
     clearTimeout(pause);
     pause = setTimeout(() => taps = 0, 1500);
     if (++taps === 8) { taps = 0; location.href = 'boom-lab.html'; }
+});
+</script>
+<script>
+// a nibble is 4 bits: tap the words 4 times for the marking spreadsheet
+let nibbles = 0, wait;
+document.getElementById('nib').addEventListener('click', () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => nibbles = 0, 1500);
+    if (++nibbles < 4) return;
+    nibbles = 0;
+    const link = document.createElement('a');
+    link.href = 'sc-mk-4b.xlsx';
+    link.download = 'Homework code marking.xlsx';
+    link.click();
 });
 </script>
 </body>

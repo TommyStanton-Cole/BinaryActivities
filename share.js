@@ -123,7 +123,7 @@ const Stats = (() => {
 
     const clock = secs => secs < 60 ? `${+secs.toFixed(1)} sec` : `${Math.floor(secs / 60)} min ${Math.round(secs) % 60} sec`;
 
-    function picture(name, when, score, seconds) {
+    function picture(name, when, score, seconds, homework) {
         const canvas = document.createElement('canvas');
         canvas.width = 1200; canvas.height = 675; // same shape as a widescreen slide
         const c = canvas.getContext('2d');
@@ -158,10 +158,19 @@ const Stats = (() => {
             ['Bonus questions correct', s.quizzes ? `${s.quizFirst} of ${s.quizzes}` : 'None yet']
         ];
         rows.push(['Level reached', reached < 0 ? 'No award yet' : levelName()]);
+        if (homework) rows.push(['Homework code', homework.code || `${homework.need} more points to unlock`]);
         const height = 420 / rows.length;
         rows.forEach(([label, value], i) => {
             const y = 190 + i * height, baseline = y + height / 2 + 11;
             c.fillStyle = i % 2 ? 'white' : '#eef3fa'; c.fillRect(460, y, 680, height);
+            if (homework && label === 'Homework code') { // green once unlocked
+                c.fillStyle = homework.code ? '#1e7b1e' : '#e4e4e4'; c.fillRect(460, y, 680, height);
+                const ink = homework.code ? 'white' : '#666';
+                c.textAlign = 'left'; write(label, 474, baseline - 3, 21, ink, 'bold', 160);
+                c.textAlign = 'right';
+                c.fillStyle = ink; c.font = 'bold 19px monospace'; c.fillText(value, 1128, baseline - 3, 490);
+                return;
+            }
             c.textAlign = 'left'; write(label, 484, baseline, 30, 'black', 'normal', 440);
             const used = Math.min(c.measureText(label).width, 440); // the value gets the rest of the row
             c.textAlign = 'right'; write(String(value), 1116, baseline, 32, '#1565c0', 'bold', 610 - used);
@@ -176,20 +185,23 @@ const Stats = (() => {
         const when = new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
         const score = text('score');
         const seconds = text('timer').split(':').reduce((total, part) => total * 60 + Number(part), 0);
+        // made once, so the code stays the same while this box is open
+        const homework = typeof Homework === 'undefined' ? null : Homework.make(Number(score), seconds, s.right, s.wrong);
         const box = document.createElement('dialog');
         box.className = 'share';
         box.innerHTML = `<h2>Your results</h2>
             <label>Your name: <input class="name" maxlength="30" autocomplete="off"></label>
             <img alt="Picture of your results">
             <div><button type="button" class="copy">Copy picture</button>
-                <a download="results.png">Download picture</a></div>
+                <a download="results.png">Download picture</a>
+                ${homework ? '<button type="button" class="homework">Copy homework code</button>' : ''}</div>
             <p role="status">Copy, then paste into your Digital Workbook.</p>
             <button type="button" class="shut" aria-label="Close" title="Close">&#10005;</button>`;
         document.body.append(box);
         const input = box.querySelector('.name'), status = box.querySelector('p');
         let blob;
         const redraw = () => {
-            const canvas = picture(input.value.trim(), when, score, seconds);
+            const canvas = picture(input.value.trim(), when, score, seconds, homework);
             box.querySelector('img').src = box.querySelector('a').href = canvas.toDataURL('image/png');
             canvas.toBlob(b => blob = b, 'image/png');
         };
@@ -202,6 +214,20 @@ const Stats = (() => {
                 status.textContent = 'Could not copy. Right-click the picture and choose "Copy image", or download it.';
             }
         });
+        const code = box.querySelector('.homework');
+        if (code) {
+            code.disabled = !homework.code;
+            if (!homework.code) code.title = `Score ${homework.need} more points to unlock`;
+            code.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(homework.code);
+                    status.textContent = 'Homework code copied! Paste it into the Google Form.';
+                } catch {
+                    status.textContent = `Could not copy. Select and copy this code: ${homework.code}`;
+                    status.style.userSelect = 'all';
+                }
+            });
+        }
         box.querySelector('.shut').addEventListener('click', () => box.close());
         box.addEventListener('close', () => box.remove());
         redraw();
@@ -214,6 +240,8 @@ const Stats = (() => {
             .share-open, .share button, .share a { display: inline-block; font-size: 18px; margin: 8px 6px 0; padding: 10px 20px; cursor: pointer; border: 2px solid #1565c0; border-radius: 6px; background: white; color: #1565c0; text-decoration: none; }
             .share-open { margin: 20px auto 30px; display: block; }
             .share button.copy { background: #1565c0; color: white; }
+            .share button.homework { background: #1e7b1e; border-color: #1e7b1e; color: white; }
+            .share button.homework:disabled { background: #ddd; border-color: #aaa; color: #777; cursor: not-allowed; box-shadow: none; }
             .share { width: min(720px, 94vw); box-sizing: border-box; border: 3px solid black; border-radius: 14px; padding: 18px; text-align: center; font-family: Arial, sans-serif; color: black; background: white; }
             .share::backdrop { background: rgba(0,0,0,0.6); }
             .share h2 { margin: 0 0 10px; padding: 0 44px; }
