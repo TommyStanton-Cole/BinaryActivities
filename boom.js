@@ -4,6 +4,7 @@ const Boom = (() => {
     //          digits, bursts, speed, size
     const TIERS = [[24, 1, 4, 18], [120, 3, 7, 22], [200, 5, 8, 24], [280, 7, 9, 26], [360, 9, 10, 28],
         [440, 11, 11, 30], [540, 13, 12, 32], [660, 15, 13, 34], [820, 17, 14, 38]];
+    const GAPS = [0, 0.2, 0.18, 0.16, 0.14, 0.12, 0.1, 0.085, 0.07]; // seconds between bursts: quicker each time
     const COLOURS = [['#1e9e1e', '#32CD32'], ['#e0913c', '#8a4b12'], ['#c8d0da', '#5b6b80'], ['#ffd700', '#b8860b'], ['#7fe9ff', '#1565c0'],
         ['#39ff14', '#00c2ff'], ['#c77dff', '#ff4fd8'], ['#ff4fd8', '#00e5ff', '#ffe600'], ['#39ff14', '#ff3b30', '#ffe600', '#00e5ff', '#ff4fd8', '#ffffff']];
     let canvas, c, bits = [], rings = [], frame, last;
@@ -108,11 +109,48 @@ const Boom = (() => {
     // the games' own correct-answer bleep, once per burst: blee-blee-bleeeep!
     const bytes = fetch('success.wav').then(r => r.arrayBuffer()).catch(() => null);
     let audio, bleep;
-    function bleeps(times) {
+    function ready() {
         const Context = window.AudioContext || window.webkitAudioContext;
-        if (!Context) return;
+        if (!Context) return false;
         audio ||= new Context();
         audio.resume(); // straight away, while the click still counts
+        return true;
+    }
+
+    // an earthquake: deep filtered noise that trembles, swells and dies away
+    function rumble(strength, seconds) {
+        if (!ready()) return;
+        const rate = audio.sampleRate, buffer = audio.createBuffer(1, Math.ceil(rate * seconds), rate), data = buffer.getChannelData(0);
+        let drift = 0;
+        for (let i = 0; i < data.length; i++) {
+            drift = (drift + (Math.random() * 2 - 1) * 0.08) / 1.02; // brown noise
+            data[i] = Math.max(-1, Math.min(1, drift * 4 * (0.75 + 0.25 * Math.sin(i / rate * 2 * Math.PI * 13))));
+        }
+        const source = audio.createBufferSource(), low = audio.createBiquadFilter(), volume = audio.createGain(), now = audio.currentTime;
+        source.buffer = buffer;
+        low.type = 'lowpass';
+        low.frequency.value = 160 + 40 * strength; // high enough for small speakers to manage
+        volume.gain.setValueAtTime(0.001, now);
+        volume.gain.exponentialRampToValueAtTime(0.25 + 0.15 * strength, now + 0.25);
+        volume.gain.setValueAtTime(0.25 + 0.15 * strength, now + seconds * 0.65);
+        volume.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+        source.connect(low).connect(volume).connect(audio.destination);
+        source.start(now);
+    }
+
+    // the page shakes harder for each award, easing off at the end
+    function quake(strength, seconds) {
+        const card = document.querySelector('.container');
+        if (!card) return;
+        const steps = Math.round(seconds * 25), jolt = 3.5 * strength;
+        card.animate(Array.from({ length: steps + 1 }, (_, i) => {
+            const size = i === steps ? 0 : jolt * Math.min(1, (steps - i) / (steps * 0.35));
+            return { transform: `translate(${random(-size, size)}px, ${random(-size, size)}px) rotate(${random(-size, size) / 20}deg)` };
+        }), seconds * 1000);
+    }
+
+    function bleeps(times) {
+        if (!ready()) return;
         bleep ||= bytes.then(data => data && audio.decodeAudioData(data)).catch(() => null);
         bleep.then(sound => {
             if (!sound) return;
@@ -136,12 +174,16 @@ const Boom = (() => {
         if (document.querySelector('dialog[open]')) return void setTimeout(fire, 200, tier, from);
         tier = Math.max(0, Math.min(TIERS.length - 1, tier));
         const [digits, bursts] = TIERS[tier];
-        // bursts are 12 frames (a fifth of a second) apart; a correct answer already has the game's own sound
+        const gap = GAPS[tier], finale = bursts * gap + 0.35;
+        // from Platinum up there is an earthquake too: 1 (Platinum) to 5 (the top)
+        const strength = tier - 3, length = finale + 0.6 + strength * 0.15;
+        // a correct answer already has the game's own sound
         if (tier) {
-            const times = Array.from({ length: bursts }, (_, i) => i * 0.2);
-            if (tier === 8) times.push((bursts * 12 + 20) / 60); // the finale
+            const times = Array.from({ length: bursts }, (_, i) => i * gap);
+            if (tier === 8) times.push(finale);
             bleeps(times);
         }
+        if (strength > 0) rumble(strength, length);
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // sound only
         setup();
         const scale = window.devicePixelRatio > 1 ? 1.5 : 1;
@@ -160,15 +202,11 @@ const Boom = (() => {
             const j = Math.floor(Math.random() * (i + 1));
             [strips[i], strips[j]] = [strips[j], strips[i]];
         }
-        strips.forEach((across, i) => burst(tier, (0.05 + 0.9 * across) * innerWidth, random(0.15, 0.7) * innerHeight, each, (i + 1) * 12));
+        strips.forEach((across, i) => burst(tier, (0.05 + 0.9 * across) * innerWidth, random(0.15, 0.7) * innerHeight, each, (i + 1) * gap * 60));
         if (tier >= 7) rain(tier, tier === 8 ? 450 : 180);
-        if (tier === 8) burst(tier, innerWidth / 2, innerHeight * 0.45, 400, bursts * 12 + 20); // the finale
+        if (tier === 8) burst(tier, innerWidth / 2, innerHeight * 0.45, 400, finale * 60); // the finale
 
-        const card = document.querySelector('.container');
-        if (tier >= 5 && card) { // shake the page
-            const jolt = (tier - 4) * 3;
-            card.animate(Array.from({ length: 14 }, (_, i) => ({ transform: i === 13 ? 'none' : `translate(${random(-jolt, jolt)}px, ${random(-jolt, jolt)}px)` })), 600);
-        }
+        if (strength > 0) quake(strength, length);
         if (tier >= 6) { // one soft flash, not a strobe
             const flash = document.createElement('div');
             flash.style.cssText = `position:fixed;inset:0;z-index:44;pointer-events:none;background:${COLOURS[tier][0]}`;
