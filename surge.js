@@ -11,7 +11,7 @@
         hex2: { base: 8, perBit: 1 },
         add8: { base: 14, perBit: 0.8 },
         extra: [3, 2, 1],                      // extra seconds for the first few chips of each level
-        again: 3,                              // and when having another go at one they got wrong
+        again: 3,                              // and for the easier ones after a mistake
         extraFirst: [2, 1.3, 0.7],             // and for the very first level
         faster: 0.02,                          // in the last level each chip has 2% less time
         fastest: 0.7,                          // down to 70% of the full time
@@ -21,7 +21,7 @@
         surge: 620                         // speed once the switches lock
     };
     // ---- Levels, in order. The last one goes on for ever. ----
-    // chips: how many to get right. A wrong one comes back until it is right, so nobody moves on without it
+    // chips: how many to get right. After a wrong one there are at least three more of the same kind: easy, medium, then normal
     // note: what to tell them as the level starts. hard: left out of easy mode
     const ALL_LEVELS = [
         { kind: 'denary4', name: '4 bits', chips: 6 },
@@ -57,7 +57,7 @@
     function seconds(s) {
         const pace = PACE[s.kind], mixed = LEVELS[s.l].kind === 'mix';
         const extra = mixed ? 0 : (s.l ? PACE.extra : PACE.extraFirst)[s.k] || 0;
-        return (pace.base + pace.perBit * ones(s.target)) * (mixed ? Math.max(PACE.fastest, 1 - PACE.faster * s.k) : 1) + extra + (s.again ? PACE.again : 0);
+        return (pace.base + pace.perBit * ones(s.target)) * (mixed ? Math.max(PACE.fastest, 1 - PACE.faster * s.k) : 1) + extra + (s.ease ? PACE.again : 0);
     }
 
     const $ = id => document.getElementById(id);
@@ -109,8 +109,10 @@
     const any = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
     const bin = (n, digits) => n.toString(2).padStart(digits, '0');
     const SHIFTS = [['Double', 2], ['Quadruple', 4], ['Halve', 0.5], ['Quarter', 0.25]];
-    let lastKind = '', lastShift = '';
-    function question(kind, k) {
+    let lastKind = '', lastShift = '', practice = []; // practice: the questions to ask next after a mistake
+    function question(kind, k, ease) { // ease: 1 for an easy one, 2 for medium, after a mistake
+        if (ease) k = kind === 'denary8' && ease > 1 ? 2 : ease - 1;
+        if (ease && kind === 'add8') kind = 'add4';
         const q = { kind, n: 8, rows: [], top: 'Needs', clue: '' };
         const between = (low, high, make) => { do make(); while (ones(q.target) < low || ones(q.target) > high || q.target === lastTarget); };
         if (kind === 'denary4') {
@@ -120,23 +122,23 @@
             between(...k < 2 ? [2, 3] : k < 4 ? [3, 4] : [2, 7], () => q.target = any(1, 255));
         } else if (kind === 'hex1') {
             q.n = 4;                            // mostly letters: 1 to 9 are the same as denary
-            between(1, 4, () => q.target = Math.random() < 0.75 ? any(10, 15) : any(3, 9));
+            between(1, 4, () => q.target = ease ? any(10, ease > 1 ? 15 : 12) : Math.random() < 0.75 ? any(10, 15) : any(3, 9));
         } else if (kind === 'hex2') {
-            between(2, 7, () => q.target = any(17, 255));
+            between(2, ease ? ease + 2 : 7, () => q.target = any(17, 255));
         } else if (kind === 'shift') {
             const choices = SHIFTS.slice(0, k < 1 ? 1 : k < 3 ? 2 : k < 5 ? 3 : 4).filter(c => c[0] !== lastShift || k < 1);
             const [name, times] = choices[any(0, choices.length - 1)];
-            between(1, 5, () => { q.v = any(3, times > 1 ? k < 3 ? 15 : Math.floor(255 / times) : 127) * (times < 1 ? 1 / times : 1); q.target = q.v > 255 ? 0 : q.v * times; });
+            between(1, 5, () => { q.v = any(3, times > 1 ? ease === 1 ? 7 : k < 3 ? 15 : Math.floor(255 / times) : ease ? 15 : 127) * (times < 1 ? 1 / times : 1); q.target = q.v > 255 ? 0 : q.v * times; });
             q.top = lastShift = name;
             q.times = times;
             q.rows = [bin(q.v, 8)];
         } else {                                // add4 has a fifth switch to catch any overflow
             const digits = kind === 'add4' ? 4 : 8;
             q.n = kind === 'add4' ? 5 : 8;
-            const wantOverflow = kind === 'add4' && k > 0 && Math.random() < 0.5;
+            const wantOverflow = kind === 'add4' && !ease && k > 0 && Math.random() < 0.5;
             between(1, 7, () => {
                 const most = (1 << digits) - 1;
-                do { q.a = any(1, most); q.b = any(1, most); } while (kind === 'add8' ? q.a + q.b > 255 || !(q.a & q.b) : (q.a + q.b > 15) !== wantOverflow);
+                do { q.a = any(1, most); q.b = any(1, most); } while (kind === 'add8' ? q.a + q.b > 255 || !(q.a & q.b) : (q.a + q.b > 15) !== wantOverflow || ease === 1 && q.a & q.b || ease === 2 && !(q.a & q.b)); // easy has nothing to carry, medium has
                 q.target = q.a + q.b;
             });
             q.top = 'Add';
@@ -147,8 +149,7 @@
         const working = { hex1: `${hex} = ${t}`, hex2: hex.split('').map(h => `${h}=${parseInt(h, 16)}`).join('  '), add4: `${q.a}+${q.b}`, add8: `${q.a}+${q.b}`, shift: q.times > 1 ? `${q.v} \u00D7 ${q.times}` : `${q.v} \u00F7 ${1 / q.times}` }[kind];
         if (kind === 'hex1' || kind === 'hex2') { q.top = 'Hex'; q.shown = hex; }
         else q.shown = `${t}`;
-        q.working = working || '';
-        q.clue = k < 2 ? q.working : '';        // a clue for the first two of each level
+        q.clue = (k < 2 || ease) && working || ''; // a clue for the first two of each level, and after a mistake
         q.make = q.top === 'Needs' ? `Make ${t}` : q.top === 'Hex' ? `Hex ${hex}` : kind === 'shift' ? `${q.top} ${q.v < 16 ? bin(q.v, 4) : bin(q.v, 8)}` : kind === 'add4' ? q.rows.join(' + ') : 'Add these';
         // the full answer, for after a mistake
         const sum = [...Array(q.n)].map((_, i) => t & 1 << (q.n - 1 - i)).filter(Boolean).join('+');
@@ -157,16 +158,17 @@
             : q.a ? `${q.a}+${q.b} = ${t}${add}` : kind === 'shift' ? `${working} = ${t}${add}` : `${t} = ${sum}`;
         return q;
     }
-    function add(again) { // again: a question to ask again
+    function add() {
         const i = next++, { l, k } = levelOf(i), last = stages[stages.length - 1], u = last ? last.end : 0, at = u + GAP;
-        let kind = LEVELS[l].kind;
-        if (kind === 'mix' && !again) {         // anything but the same kind twice running
+        const { kind: same, ease } = practice.shift() || {};
+        let kind = same || LEVELS[l].kind;
+        if (kind === 'mix') {                   // anything but the same kind twice running
             const kinds = ['denary8', k < 8 ? 'add4' : 'add8', ...hard ? ['hex1', 'hex2', 'shift'] : []].filter(x => x !== lastKind);
             kind = kinds[any(0, kinds.length - 1)];
         }
-        const q = again || question(kind, LEVELS[l].kind === 'mix' ? 9 : k);
-        lastKind = q.kind;
-        stages.push({ ...q, again: !!again, i, l, k, u, fan: at - 145, at, stop: at - 38, join: at + 52, end: at + 165, on: Array(q.n).fill(false), time: 0, lock: false, done: false });
+        lastKind = kind;
+        const q = question(kind, LEVELS[l].kind === 'mix' ? 9 : k, ease);
+        stages.push({ ...q, ease, i, l, k, u, fan: at - 145, at, stop: at - 38, join: at + 52, end: at + 165, on: Array(q.n).fill(false), time: 0, lock: false, done: false });
     }
     // stop the game to say something; a tap carries on
     function tell(tip) {
@@ -185,7 +187,7 @@
     }
 
     function begin(start, playing) {
-        from = start; front = 0; next = start; stages = []; score = 0; chips = 0; bits = []; pops = []; shake = 0; banner = 0;
+        from = start; front = 0; next = start; stages = []; practice = []; score = 0; chips = 0; bits = []; pops = []; shake = 0; banner = 0;
         health = 100; streak = 0; verdict = null; tips = []; award = null; glow = ''; bestBefore = best;
         tally = { right: 0, wrong: 0, streak: 0, time: 0, l: 0 };
         Stats.reach(0);
@@ -266,12 +268,13 @@
                 setTimeout(gameOver, 1100);
                 return update();
             }
-            verdict = { time: 2.8, lines: [s.top === 'Needs' ? `Sent ${sent}, needed ${s.target}` : `Sent ${sent}: too ${sent > s.target ? 'high' : 'low'}`, `${off} off: -${lost} health`, 'Try that one again!'] };
-            // the boards already on their way are replaced, starting with the same question and a clue
+            verdict = { time: 2.8, lines: [`Sent ${sent}, needed ${s.target}`, `${off} off: -${lost} health`, s.answer] };
+            // the boards already on their way are replaced with more of the same kind, building back up
+            // a mistake near the end of a level steps back far enough to fit all three in
             stages.length = stages.indexOf(s) + 1;
-            next = s.i;
-            const { kind, n, rows, top, shown, make, working, answer, target } = s;
-            add({ kind, n, rows, top, shown, make, working, answer, target, clue: working });
+            next = Math.min(s.i, starts[s.l] + LEVELS[s.l].chips - 3);
+            practice = [1, 2, 0].map(ease => ({ kind: s.kind, ease }));
+            lastTarget = s.target;
         } else {
             const times = hard ? HARD_POINTS : 1;
             chips++; streak++; score += (10 + s.early) * times;
