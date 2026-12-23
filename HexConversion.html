@@ -160,7 +160,7 @@ setInterval(() => {
     const t = Math.floor((Date.now() - start) / 1000);
     $('timer').textContent = `Time: ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
     // one extra hint every minute, as in the other games
-    if (Math.floor(t / 60) > minutesPaid) { minutesPaid++; hints++; showHintCount(); }
+    if (Math.floor(t / 60) > minutesPaid) { minutesPaid++; hints = Math.min(5, hints + 1); showHintCount(); }
 }, 1000);
 
 showHintCount();

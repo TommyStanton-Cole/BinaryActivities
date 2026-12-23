@@ -22,7 +22,7 @@ function updateTimer() {
 
     // Award a hint every minute
     if (elapsedTime - Math.floor((lastHintAwardTime - startTime) / 1000) >= 60) {
-        hints++;
+        hints = Math.min(5, hints + 1);
         lastHintAwardTime = Date.now();
 	updateHintButton();
     }

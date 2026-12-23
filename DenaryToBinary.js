@@ -1,6 +1,6 @@
 // Global variables
 let score = 0;
-let hints = 10; // Initial number of hints
+let hints = 5; // Initial number of hints
 let startTime = Date.now();
 let denaryNumber, correctBinary;
 let hintActive = false;
@@ -24,7 +24,7 @@ function updateTimer() {
 
     // Award a hint every minute
     if (elapsedTime - Math.floor((lastHintAwardTime - startTime) / 1000) >= 60) {
-        hints = hints + hintawards;
+        hints = Math.min(5, hints + hintawards);
         lastHintAwardTime = Date.now();
         updateHintButton();
     }
