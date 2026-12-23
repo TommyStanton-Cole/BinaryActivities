@@ -26,7 +26,7 @@
         #strip { display: none; }
         body.full { overflow: hidden; }
         body.full > button { display: none; } /* the background's pause button */
-        body.full #game { position: fixed; inset: 0; z-index: 40; height: auto; border-radius: 0; }
+        body.full #game { position: fixed; inset: 0; z-index: 40; height: auto; border-radius: 0; box-shadow: 0 0 0 60px #0a1f18; } /* the shadow hides the page behind during an earthquake */
         body.full #strip { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: calc(46 * var(--u)); padding: 0 calc(8 * var(--u)); display: flex; align-items: center; justify-content: space-between; background: white; color: black; font-size: calc(22 * var(--u)); font-weight: bold; }
         #strip img { width: calc(36 * var(--u)); height: calc(36 * var(--u)); display: block; }
         #exitFull { min-height: calc(36 * var(--u)); padding: 0 calc(10 * var(--u)); border: 0; border-radius: calc(8 * var(--u)); background: #c62828; color: white; font: bold calc(15 * var(--u)) Arial, sans-serif; box-shadow: none; cursor: pointer; }

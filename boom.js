@@ -140,7 +140,8 @@ const Boom = (() => {
 
     // the page shakes harder for each award, easing off at the end
     function quake(strength, seconds) {
-        const card = document.querySelector('.container');
+        // a full-screen game shakes by itself: moving the card around it would pull it out of full screen
+        const card = document.querySelector('body.full #game') || document.querySelector('.container');
         if (!card) return;
         const steps = Math.round(seconds * 25), jolt = 3.5 * strength;
         card.animate(Array.from({ length: steps + 1 }, (_, i) => {
