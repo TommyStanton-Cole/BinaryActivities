@@ -24,7 +24,9 @@ const Homework = (() => {
         const stamp = [d.getFullYear() % 100, d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join('');
         const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const unique = Array.from(crypto.getRandomValues(new Uint8Array(4)), n => letters[n % letters.length]).join('');
-        const body = ['SC1', tag, score, seconds, right, wrong, stamp, unique].join('-');
+        // every number is padded so a code is always 50 characters, which a form can insist on
+        const pad = (n, width) => String(Math.min(Math.max(Math.round(n) || 0, 0), 10 ** width - 1)).padStart(width, '0');
+        const body = ['SC1', tag, pad(score, 4), pad(seconds, 5), pad(right, 3), pad(wrong, 3), stamp, unique].join('-');
         return { code: `${body}-${check(body)}` };
     }
 
