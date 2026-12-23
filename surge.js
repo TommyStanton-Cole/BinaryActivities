@@ -27,7 +27,7 @@
         { kind: 'hex1', chips: 5, note: ['Hex!', 'A=10  B=11  C=12', 'D=13  E=14  F=15'] },
         { kind: 'add4', chips: 5, note: ['Adding!', '1+1 = 0, carry 1', 'Overflow goes in the 16'] },
         { kind: 'shift', chips: 5, note: ['Shifts!', 'Double: left 1.  Halve: right 1', 'Quadruple: left 2.  Quarter: right 2'] },
-        { kind: 'hex2', chips: 4, note: ['Double hex!', '4 switches for each digit', 'Left digit, left 4 switches'] },
+        { kind: 'hex2', chips: 4, note: ['Two-digit hex!', 'Left digit: left 4 switches', 'Right digit: right 4'] },
         { kind: 'mix', chips: Infinity, say: 'Mix it up!' }
     ];
     const starts = LEVELS.map((_, l) => LEVELS.slice(0, l).reduce((sum, level) => sum + level.chips, 0));
