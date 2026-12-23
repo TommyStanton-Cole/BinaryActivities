@@ -37,6 +37,7 @@
         .icons { display: flex; gap: calc(6 * var(--u)); }
         .icons button { width: calc(42 * var(--u)); height: calc(42 * var(--u)); padding: 0; border: 0; background: #1d4a3c; color: white; font-size: calc(19 * var(--u)); cursor: pointer; box-shadow: none; }
         #make { font-size: calc(31 * var(--u)); font-weight: bold; white-space: nowrap; }
+        #make.long { font-size: calc(23 * var(--u)); } #make.longer { font-size: calc(18 * var(--u)); }
         #score { font-size: calc(15 * var(--u)); font-weight: bold; text-align: right; line-height: 1.2; white-space: nowrap; }
         #hud > #working { justify-content: center; gap: calc(11 * var(--u)); min-height: calc(32 * var(--u)); }
         #sum { font-size: calc(19 * var(--u)); font-weight: bold; color: #ffd84a; white-space: nowrap; }
@@ -68,6 +69,9 @@
         .panel button { display: block; width: 100%; margin: calc(11 * var(--u)) 0 0; min-height: calc(50 * var(--u)); padding: calc(8 * var(--u)); border: 0; background: #dfe9e4; color: #10241c; font: bold calc(19 * var(--u)) Arial, sans-serif; cursor: pointer; touch-action: manipulation; }
         .panel button.go { background: #ffd84a; font-size: calc(24 * var(--u)); }
         button:focus-visible, a:focus-visible { outline: 4px solid #1565c0; outline-offset: 2px; }
+        #orStart { margin-bottom: 0; } .tall #keys { display: none; }
+        #startFrom { display: flex; gap: calc(7 * var(--u)); }
+        #startFrom button { flex: 1; margin-top: calc(6 * var(--u)); padding: 0; font-size: calc(16 * var(--u)); background: #1565c0; border: 0; color: white; }
         .bits { display: flex; justify-content: center; gap: calc(4 * var(--u)); margin: calc(12 * var(--u)) 0; }
         .bits div { flex: 0 1 calc(44 * var(--u)); font-size: calc(13 * var(--u)); font-weight: bold; }
         .bits b { display: block; margin-top: 3px; line-height: calc(40 * var(--u)); font-size: calc(23 * var(--u)); border-radius: calc(8 * var(--u)); background: #dfe9e4; }
@@ -102,9 +106,10 @@
     <p>Tap the switches that add up to the number on the chip. Sure you're right? Press <b>Send it!</b> early for extra points.</p>
     <p>❤️ <b>A wrong answer costs health.</b> The further off you are, the more you lose. Get 3 right in a row to start healing.</p>
     <button class="go" data-from="0">Play</button>
-    <button data-from="4">Skip to 8 bits</button>
+    <p class="small" id="orStart">Or start from:</p>
+    <div id="startFrom"><button data-from="1">8 bits</button><button data-from="2">Hex</button><button data-from="3">Adding</button><button data-from="4">Shifts</button></div>
     <p class="small" id="bestLine"></p>
-    <p class="small">Keyboard: number keys flip the switches from the left, space sends.</p>
+    <p class="small" id="keys">Keyboard: number keys flip the switches from the left, space sends.</p>
 </div></div>
 
 <div class="screen" id="over" hidden><div class="panel">
