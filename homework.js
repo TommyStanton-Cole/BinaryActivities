@@ -1,7 +1,7 @@
 // Homework code for the Share results box. It unlocks once the pupil has scored enough, and
 // ends in a check number so that a teacher's spreadsheet can spot a code that has been edited.
 const Homework = (() => {
-    const GAMES = { b2d: ['BD', 150], d2b: ['DB', 150], add: ['AD', 150], hex: ['HX', 150], turtle: ['TU', 100] };
+    const GAMES = { b2d: ['BD', 150], d2b: ['DB', 150], add: ['AD', 150], hex: ['HX', 300], turtle: ['TU', 100] };
     const K = [71, 24, 30, 98, 71, 30, 101, 26, 88, 14, 104, 105, 120, 25, 30, 66];
     const two = n => String(n).padStart(2, '0');
 

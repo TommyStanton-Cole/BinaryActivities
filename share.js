@@ -99,7 +99,12 @@ const Stats = (() => {
         },
         // The first wrong go costs nothing. A second on the same question costs 5, once only,
         // and the score never drops below 0 (no racing for the biggest negative number).
-        wrong() {
+        // parts: how many halves of a two-part answer (Hexadecimal) were right, paid on the first go only
+        wrong(parts = 0) {
+            if (parts && !goes) {
+                s.score += parts * (helped ? 5 : 10);
+                level(s.score);
+            }
             s.wrong++;
             s.streak = 0;
             helped = true;

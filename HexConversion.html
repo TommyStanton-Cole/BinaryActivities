@@ -98,15 +98,17 @@ $('form').addEventListener('submit', e => {
     $('binary').className = binaryOk ? 'right' : 'wrong';
     $('denary').className = denaryOk ? 'right' : 'wrong';
     if (binaryOk && denaryOk) {
-        score = Stats.right();
+        score = Stats.right(2); // 10 each for the binary and the denary
         $('score').textContent = `Score: ${score}`;
         $('feedback').textContent = `Correct! ${hex()} = ${number.toString(2).padStart(8, '0')} = ${number}`;
         play(correctSound); flash('rgba(0,255,0,0.4)');
         next();
     } else {
-        $('feedback').textContent = binaryOk ? 'Binary is right. Check the denary.'
-            : denaryOk ? 'Denary is right. Check the binary.' : 'Not yet. Try again.';
-        score = Stats.wrong();
+        const before = score;
+        score = Stats.wrong(binaryOk + denaryOk);
+        const gained = score > before ? ` +${score - before} points.` : '';
+        $('feedback').textContent = binaryOk ? `Binary is right.${gained} Check the denary.`
+            : denaryOk ? `Denary is right.${gained} Check the binary.` : 'Not yet. Try again.';
         $('score').textContent = `Score: ${score}`;
         play(incorrectSound); flash('rgba(255,0,0,0.4)');
         Coach.hex(number, binaryOk, denaryOk);
