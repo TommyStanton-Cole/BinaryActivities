@@ -27,6 +27,15 @@
         #help { font-size: 20px; line-height: 1.7; }
         .flash { position: absolute; inset: 0; z-index: 999; display: none; pointer-events: none; border-radius: 10px; }
         .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
+        /* the 16 times table: tucked under its button, or out to the left when there is room */
+        .times summary { display: inline-block; list-style: none; cursor: pointer; font-size: 15px; color: #555; background: white; border: 1px solid #bbb; border-radius: 999px; padding: 6px 14px; user-select: none; }
+        .times summary::-webkit-details-marker { display: none; }
+        .times ul { list-style: none; margin: 8px auto 12px; padding: 8px; max-width: 520px; display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 2px 8px; font: 16px/1.5 monospace; white-space: pre; background: #FFFDD0; border: 1px solid #bbb; border-radius: 8px; }
+        @media (min-width: 1200px) {
+            .times { position: absolute; right: calc(100% + 12px); top: 150px; width: 130px; text-align: right; }
+            .times summary { box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+            .times ul { display: block; text-align: left; margin-bottom: 0; }
+        }
     </style>
     <link rel="stylesheet" href="buttons.css">
     <link rel="stylesheet" href="site.css">
@@ -39,6 +48,10 @@
     <div class="header"><div id="score">Score: 0</div><div id="timer">Time: 00:00</div></div>
     <p>Convert this hexadecimal number into <b>8-bit binary</b> and <b>denary</b>.</p>
     <div class="question" id="question"></div>
+    <details class="times">
+        <summary>👁 16× table</summary>
+        <ul id="times" aria-label="16 times table"></ul>
+    </details>
     <form id="form" autocomplete="off">
         <div class="answer"><label>Binary: <input id="binary" maxlength="9" inputmode="numeric"></label></div>
         <div class="answer"><label>Denary: <input id="denary" maxlength="3" inputmode="numeric"></label></div>
@@ -63,6 +76,10 @@
 const $ = id => document.getElementById(id);
 const correctSound = new Audio('success.wav'), incorrectSound = new Audio('incorrect.wav');
 const start = Date.now();
+// 1 × 16 up to F (15) × 16
+document.getElementById('times').innerHTML = Array.from({ length: 15 }, (_, i) => i + 1)
+    .map(n => `<li>${n.toString(16).toUpperCase()} × 16 = ${String(n * 16).padStart(3)}</li>`).join('');
+
 let number, score = 0, hints = 5, minutesPaid = 0, hinted = false;
 
 const hex = () => number.toString(16).toUpperCase().padStart(2, '0');
