@@ -155,8 +155,8 @@
         const used = s.on.map((on, i) => on ? value(s, i) : 0).filter(Boolean);
         $('make').textContent = `Make ${s.target}`;
         $('score').innerHTML = `Score ${score}<br>Best ${Math.max(best, score)}`;
-        $('sum').textContent = used.join('+');
-        $('sum').style.fontSize = used.length > 4 ? '15px' : '';
+        $('sum').textContent = used.length ? `${used.join('+')} = ${sum}` : '';
+        $('sum').style.fontSize = used.length > 5 ? '14px' : used.length > 3 ? '16px' : '';
         $('left').textContent = left > 0 ? `${left} to go!` : left ? `${-left} too many!` : 'Spot on!';
         $('left').className = left > 0 ? '' : left ? 'over' : 'yes';
     }
