@@ -39,6 +39,11 @@
         #make { font-size: calc(31 * var(--u)); font-weight: bold; white-space: nowrap; }
         #make.long { font-size: calc(23 * var(--u)); } #make.longer { font-size: calc(18 * var(--u)); }
         #tally { font-size: calc(15 * var(--u)); font-weight: bold; text-align: right; line-height: 1.2; white-space: nowrap; }
+        #tally { position: relative; }
+        #tally.losing #score { color: #ff6b57; transform-origin: right; animation: wobble 0.12s 9 alternate; }
+        .drop { position: absolute; z-index: 2; right: 0; top: 0; font-size: calc(46 * var(--u)); line-height: 1; color: #ff4b33; -webkit-text-stroke: calc(5 * var(--u)) white; paint-order: stroke fill; pointer-events: none; animation: drop 1.9s ease-in forwards; }
+        @keyframes wobble { from { transform: scale(1.25) rotate(-4deg); } to { transform: scale(1.25) rotate(4deg); } }
+        @keyframes drop { 0% { transform: scale(0.3); opacity: 0; } 14% { transform: scale(1.15); opacity: 1; } 40% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(calc(330 * var(--u))) rotate(28deg); opacity: 0; } }
         #tally #level, .share-open { display: none !important; } /* share.js adds these: Surge shows them its own way */
         #hud > #working { justify-content: center; gap: calc(11 * var(--u)); min-height: calc(32 * var(--u)); }
         #sum { font-size: calc(19 * var(--u)); font-weight: bold; color: #ffd84a; white-space: nowrap; }
@@ -118,7 +123,7 @@
     <p>Flip the right switches</p>
     <p>Press <b>Send it!</b> for a quick bonus</p>
     <p>Wrong answers cost health</p>
-    <button id="mode" role="switch" aria-checked="false" aria-label="Hard mode"><span>Easy</span><i></i><span>Hard &times;2</span></button>
+    <button id="mode" role="switch" aria-checked="false" aria-label="Hard mode"><span>Easy</span><i></i><span>Hard</span></button>
     <p class="small" id="modeLine"></p>
     <button class="go" data-from="denary4">Play</button>
     <p class="small" id="orStart">Or start from:</p>
