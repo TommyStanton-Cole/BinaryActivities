@@ -188,7 +188,7 @@
         const now = Stats.reach(score);
         if (!now || mode !== 'play') return;
         award = now;
-        tell({ time: 5, tier: now.tier, lines: [`${now.icon} ${now.name}!`, `Award for ${score} points`, now.next ? `Next: ${now.next[2]} at ${now.next[0]}` : 'You reached the very top!'] });
+        tell({ time: 5, tier: now.tier, lines: [`${now.icon} ${now.name}!`, `Reward for ${now.at} points!`, now.next ? `Next: ${now.next[2]} at ${now.next[0]}` : 'You reached the very top!'] });
     }
 
     function begin(start, playing) {
@@ -368,6 +368,11 @@
         shown = Math.max(shown, score);
         $('score').textContent = `Score: ${Math.round(shown)}`; // share.js reads this
         $('best').textContent = `${award ? award.icon : 'Best:'} ${award ? award.name.split(' ').pop() : Math.max(best, score)}`;
+        // a long question shrinks, so it never pushes the score off the side of a phone
+        const make = $('make'), row = make.parentNode, tallyBox = $('tally');
+        make.style.fontSize = '';
+        const over = tallyBox.offsetLeft + tallyBox.offsetWidth - row.offsetLeft - row.clientWidth;
+        if (over > 0) make.style.fontSize = `${parseFloat(getComputedStyle(make).fontSize) * (1 - (over + 2) / make.offsetWidth)}px`;
         $('sum').textContent = !used.length ? '' : s.kind === 'hex2' ? `${half(0, 4)}  |  ${half(4, 8)}` : `${used.join('+')} = ${sum}`;
         $('sum').className = used.length > 4 ? 'longer' : used.length > 3 ? 'long' : '';
         // "to go" would give away the answer to hex, adding and shifts, so those get a clue at first instead
@@ -522,7 +527,7 @@
             const y = H * 0.5, w = Math.min(W - 16, 330), [first, second, third, points] = verdict.lines, tip = verdict.tip;
             box(W / 2 - w / 2, y - 66, w, tip ? 162 : points ? 166 : 132, 14, tip ? INK : '#8e1b1b');
             write(first, W / 2, y - 40, first.length > 17 ? 21 : tip ? 32 : 25, 'white');
-            write(second, W / 2, y - 3, tip ? second.length > 28 ? 17 : 24 : 30, HOT);
+            write(second, W / 2, y - 3, tip ? verdict.tier ? fit(second, 24, w - 24) : second.length > 28 ? 17 : 24 : 30, HOT);
             if (points) write(points, W / 2, y + 32, 30, HOT);
             write(third, W / 2, y + (tip ? 30 : points ? 72 : 38), tip ? third.length > 28 ? 17 : 24 : third.length > 24 ? 16 : 21, tip ? HOT : 'white');
             if (tip) write('Tap to carry on', W / 2, y + 70, 17, 'white');
@@ -564,6 +569,10 @@
     }
 
     // ---- Controls ----
+    function fit(text, size, room) { // the biggest size, up to this one, that fits the room
+        g.font = `bold ${size}px Arial, sans-serif`;
+        return Math.min(size, size * room / g.measureText(text).width);
+    }
     function skipTip() { if (verdict && verdict.tip && clock - verdict.since > 0.5) carryOn(); }
     canvas.addEventListener('pointerdown', e => {
         e.preventDefault();

@@ -129,7 +129,7 @@ const Stats = (() => {
             if (score && now <= before) return null; // losing points never takes an award away; 0 starts again
             reached = now;
             if (now <= before) return null;
-            return { tier: reached + 1, icon: AWARDS[reached][1], name: AWARDS[reached][2], next: AWARDS[reached + 1] };
+            return { tier: reached + 1, icon: AWARDS[reached][1], name: AWARDS[reached][2], at: AWARDS[reached][0], next: AWARDS[reached + 1] };
         },
         level, streak
     };
