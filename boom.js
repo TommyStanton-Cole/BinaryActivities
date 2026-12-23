@@ -105,24 +105,28 @@ const Boom = (() => {
         else { frame = 0; canvas.remove(); }
     }
 
-    let audio;
-    // one bleep per burst, climbing in pitch, with a long one to finish: blee-blee-bleeeep!
+    // the games' own correct-answer bleep, once per burst: blee-blee-bleeeep!
+    const bytes = fetch('success.wav').then(r => r.arrayBuffer()).catch(() => null);
+    let audio, bleep;
     function bleeps(times) {
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!Context) return;
         audio ||= new Context();
-        audio.resume();
-        times.forEach((at, i) => {
-            const last = i === times.length - 1, start = audio.currentTime + 0.02 + at, length = last ? 0.55 : 0.12;
-            const tone = audio.createOscillator(), volume = audio.createGain();
-            tone.type = 'square';
-            tone.frequency.value = 520 * 2 ** (i / Math.max(1, times.length - 1)); // up one octave in all
-            volume.gain.setValueAtTime(0.09, start); // gentle enough for a room full of them
-            volume.gain.setValueAtTime(0.09, start + length * 0.7);
-            volume.gain.exponentialRampToValueAtTime(0.001, start + length);
-            tone.connect(volume).connect(audio.destination);
-            tone.start(start);
-            tone.stop(start + length);
+        audio.resume(); // straight away, while the click still counts
+        bleep ||= bytes.then(data => data && audio.decodeAudioData(data)).catch(() => null);
+        bleep.then(sound => {
+            if (!sound) return;
+            const now = audio.currentTime + 0.02;
+            times.forEach((at, i) => {
+                const source = audio.createBufferSource(), volume = audio.createGain();
+                source.buffer = sound;
+                source.connect(volume).connect(audio.destination);
+                source.start(now + at);
+                if (i === times.length - 1) return; // the last one rings out
+                volume.gain.setValueAtTime(1, now + at + 0.14); // the others are clipped short
+                volume.gain.linearRampToValueAtTime(0, now + at + 0.18);
+                source.stop(now + at + 0.18);
+            });
         });
     }
 
