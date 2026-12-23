@@ -176,7 +176,7 @@ const Boom = (() => {
         const [digits, bursts] = TIERS[tier];
         const gap = GAPS[tier], finale = bursts * gap + 0.35;
         // from Platinum up there is an earthquake too: 1 (Platinum) to 5 (the top)
-        const strength = tier - 3, length = finale + 0.6 + strength * 0.15;
+        const strength = tier - 3, length = (finale + 0.6 + strength * 0.15) * (tier === 8 ? 3 : 1); // the top one goes on and on
         // a correct answer already has the game's own sound
         if (tier) {
             const times = Array.from({ length: bursts }, (_, i) => i * gap);
