@@ -155,9 +155,9 @@
         const used = s.on.map((on, i) => on ? value(s, i) : 0).filter(Boolean);
         $('make').textContent = `Make ${s.target}`;
         $('score').innerHTML = `Score ${score}<br>Best ${Math.max(best, score)}`;
-        $('sum').textContent = used.length ? `${used.join('+')} = ${sum}` : 'Tap the switches';
-        $('sum').style.fontSize = used.length > 5 ? '16px' : '';
-        $('left').textContent = left > 0 ? `${left} to go` : left ? `${-left} too many` : 'Spot on!';
+        $('sum').textContent = used.join('+');
+        $('sum').style.fontSize = used.length > 4 ? '15px' : '';
+        $('left').textContent = left > 0 ? `${left} to go!` : left ? `${-left} too many!` : 'Spot on!';
         $('left').className = left > 0 ? '' : left ? 'over' : 'yes';
     }
     function gameOver() {

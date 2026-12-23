@@ -18,8 +18,9 @@
         .icons img { width: 40px; height: 40px; display: block; }
         #make { font-size: clamp(28px, 8.5vw, 40px); font-weight: bold; white-space: nowrap; }
         #score { font-size: 17px; font-weight: bold; text-align: right; min-width: 74px; line-height: 1.2; }
+        #hud > #working { justify-content: center; gap: 14px; min-height: 36px; }
         #sum { font-size: clamp(17px, 5vw, 24px); font-weight: bold; color: #ffd84a; white-space: nowrap; }
-        #left { font-size: clamp(16px, 4.6vw, 22px); font-weight: bold; white-space: nowrap; }
+        #left { font-size: clamp(24px, 7.4vw, 32px); line-height: 1.1; font-weight: bold; white-space: nowrap; }
         #left.yes { color: #8dff9b; } #left.over { color: #ff9c8a; }
         #send { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(300px, 74vw); min-height: 56px; border: 0; border-radius: 14px; background: #ffd84a; color: #10241c; font: bold 22px Arial, sans-serif; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.4); touch-action: manipulation; }
         #send:active { transform: translate(-50%, 4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
@@ -47,7 +48,7 @@
 
 <div id="hud" hidden>
     <div><div class="icons"><button id="pauseButton" aria-label="Pause">&#10074;&#10074;</button><button id="soundButton"></button></div><div id="make"></div><div id="score"></div></div>
-    <div><div id="sum"></div><div id="left"></div></div>
+    <div id="working"><div id="sum"></div><div id="left"></div></div>
 </div>
 <button id="send" hidden>Send it!</button>
 
