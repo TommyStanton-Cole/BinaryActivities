@@ -105,12 +105,40 @@ const Boom = (() => {
         else { frame = 0; canvas.remove(); }
     }
 
+    let audio;
+    // one bleep per burst, climbing in pitch, with a long one to finish: blee-blee-bleeeep!
+    function bleeps(times) {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        audio ||= new Context();
+        audio.resume();
+        times.forEach((at, i) => {
+            const last = i === times.length - 1, start = audio.currentTime + 0.02 + at, length = last ? 0.55 : 0.12;
+            const tone = audio.createOscillator(), volume = audio.createGain();
+            tone.type = 'square';
+            tone.frequency.value = 520 * 2 ** (i / Math.max(1, times.length - 1)); // up one octave in all
+            volume.gain.setValueAtTime(0.09, start); // gentle enough for a room full of them
+            volume.gain.setValueAtTime(0.09, start + length * 0.7);
+            volume.gain.exponentialRampToValueAtTime(0.001, start + length);
+            tone.connect(volume).connect(audio.destination);
+            tone.start(start);
+            tone.stop(start + length);
+        });
+    }
+
     // from: an element to burst out of, otherwise the middle of the screen
     function fire(tier, from) {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         // a question box sits on top of everything, so wait until it has closed
         if (document.querySelector('dialog[open]')) return void setTimeout(fire, 200, tier, from);
         tier = Math.max(0, Math.min(TIERS.length - 1, tier));
+        const [digits, bursts] = TIERS[tier];
+        // bursts are 12 frames (a fifth of a second) apart; a correct answer already has the game's own sound
+        if (tier) {
+            const times = Array.from({ length: bursts }, (_, i) => i * 0.2);
+            if (tier === 8) times.push((bursts * 12 + 20) / 60); // the finale
+            bleeps(times);
+        }
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // sound only
         setup();
         const scale = window.devicePixelRatio > 1 ? 1.5 : 1;
         canvas.width = innerWidth * scale;
@@ -120,7 +148,6 @@ const Boom = (() => {
         const box = from?.getBoundingClientRect();
         const x = box ? box.left + box.width / 2 : innerWidth / 2;
         const y = box ? Math.max(40, Math.min(innerHeight - 40, box.top + box.height / 2)) : innerHeight * 0.45;
-        const [digits, bursts] = TIERS[tier];
         const each = Math.round(digits / bursts);
         burst(tier, x, y, each, 0);
         // the rest get a strip of the page each, in a random order, so they reach right across it
