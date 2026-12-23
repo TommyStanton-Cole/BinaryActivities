@@ -57,12 +57,14 @@ const Stats = (() => {
         popup(`${icon} ${name} award!`, after ? `Well done! Next: ${after[2]} at ${after[0]} points` : 'Well done! You have reached the very top!', '#6f42c1', true);
     }
 
-    const levelName = () => reached < 0 ? `Bronze at ${AWARDS[0][0]}` : `${AWARDS[reached][1]} ${AWARDS[reached][2]}`;
+    const levelName = () => `${AWARDS[reached][1]} ${AWARDS[reached][2]}`;
 
-    // the badge beside the score
+    // the badge beside the score, once there is an award to show
     function showLevel() {
         const badge = document.getElementById('level');
-        if (badge) badge.textContent = reached < 0 ? `🎯 ${levelName()}` : levelName();
+        if (!badge) return;
+        badge.hidden = reached < 0;
+        if (reached >= 0) badge.textContent = levelName();
     }
 
     // returns true when this streak earns a bonus

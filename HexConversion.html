@@ -116,7 +116,7 @@ function play(sound) {
     sound.play().catch(() => {});
 }
 
-const showHintCount = () => $('hint').textContent = `Hint: ×16 (${hints})`;
+const showHintCount = () => $('hint').textContent = `Help (${hints})`;
 
 $('form').addEventListener('submit', e => {
     e.preventDefault();
