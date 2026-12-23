@@ -3,17 +3,24 @@
     // ---- Pace: change the feel of the game here ----
     const PACE = {
         fourBits: 4,                       // how many 4-bit chips before the 8-bit ones
-        four: [4.6, 4.0, 3.4, 3.0],        // seconds to answer each 4-bit chip
-        eightStart: 9.2,                   // seconds for the first 8-bit chip
-        eightDrop: 0.22,                   // each 8-bit chip after that is this much quicker
-        eightFastest: 6,                   // but never quicker than this
+        // Seconds to answer: a base, plus some for every bit that needs flipping
+        four: { base: 1.8, perBit: 0.7 },  // 1 bit 2.5s, 2 bits 3.2s, 3 bits 3.9s, 4 bits 4.6s
+        eight: { base: 4, perBit: 1 },     // 2 bits 6s, 4 bits 8s, 7 bits 11s
+        fourExtra: [2, 1.3, 0.7],          // extra seconds for the first few 4-bit chips
+        eightExtra: [3, 2, 1],             // and for the first few 8-bit chips
+        faster: 0.02,                      // after those, each 8-bit chip has 2% less time
+        fastest: 0.7,                      // down to 70% of the full time
         // how far the current has got (0 to 1) when a share of the time (0 to 1) has gone
         fourCurve: x => 0.75 * x + 0.25 * x * x,
         eightCurve: x => 0.42 * x + 0.58 * x * x * x,  // creeps at first, then races at the end
         surge: 620                         // speed once the switches lock
     };
-    const seconds = i => i < PACE.fourBits ? PACE.four[Math.min(i, PACE.four.length - 1)]
-        : Math.max(PACE.eightFastest, PACE.eightStart - (i - PACE.fourBits) * PACE.eightDrop);
+    function seconds(s) {
+        const eights = s.i - PACE.fourBits, bits = ones(s.target);
+        if (eights < 0) return PACE.four.base + PACE.four.perBit * bits + (PACE.fourExtra[s.i] || 0);
+        const speed = Math.max(PACE.fastest, 1 - PACE.faster * Math.max(0, eights - PACE.eightExtra.length + 1));
+        return (PACE.eight.base + PACE.eight.perBit * bits) * speed + (PACE.eightExtra[eights] || 0);
+    }
 
     const $ = id => document.getElementById(id);
     const canvas = $('board'), g = canvas.getContext('2d');
@@ -32,11 +39,12 @@
     let best = Number(load('surgeBest')) || 0, sound = load('surgeSound') !== 'off', lastTarget = 0, overAt = 0, ended = null;
 
     function size() {
-        const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1), k = Math.min(h / (h < 520 ? 440 : 620), w / 350);
+        const w = $('game').clientWidth, h = $('game').clientHeight, short = h < 520 && w > h, d = Math.min(2, devicePixelRatio || 1), k = Math.min(h / (short ? 440 : 620), w / 350);
         W = w / k; H = h / k; K = k * d;
         canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
+        $('game').classList.toggle('short', short);
         const hud = ($('hud').hidden ? 96 : $('hud').offsetHeight) / k;
-        FLOW = H - (h < 520 ? 40 : 100);
+        FLOW = H - (short ? 40 : 100);
         GAP = Math.min(430, FLOW - hud - 52);
     }
 
@@ -51,7 +59,7 @@
 
     function target(i, n) {
         const eights = i - PACE.fourBits;
-        const [low, high] = i === 0 ? [1, 1] : i === 1 ? [2, 2] : n === 4 ? [2, 3] : eights < 2 ? [2, 3] : eights < 5 ? [3, 4] : [3, 7];
+        const [low, high] = i === 0 ? [1, 1] : i === 1 ? [2, 2] : n === 4 ? [2, 4] : eights < 2 ? [2, 3] : eights < 5 ? [3, 4] : [2, 7];
         let t;
         do t = 1 + Math.floor(Math.random() * ((1 << n) - 1)); while (ones(t) < low || ones(t) > high || t === lastTarget);
         return lastTarget = t;
@@ -66,7 +74,7 @@
         show(playing ? null : 'start');
         size();
         while (stages.length < 3) add();
-        if (playing) Sound.wake();
+        if (playing) { Sound.wake(); $('game').scrollIntoView({ block: 'nearest' }); }
         update();
     }
 
@@ -81,7 +89,7 @@
     function send() {
         const s = current();
         if (mode !== 'play' || !s || s.i === 0 && total(s) !== s.target || stages.some(q => q.lock && !q.done)) return;
-        s.early = Math.floor(Math.max(0, seconds(s.i) - s.time));
+        s.early = Math.floor(Math.max(0, seconds(s) - s.time));
         s.lock = true;
         Sound.send();
         update();
@@ -103,7 +111,7 @@
         }
         const s = current(), begins = s.i === from ? 0 : s.u - 30;
         s.time += dt;
-        const share = Math.min(1, s.time / seconds(s.i));
+        const share = Math.min(1, s.time / seconds(s));
         front = begins + (s.stop - begins) * (s.n === 4 ? PACE.fourCurve : PACE.eightCurve)(share);
         if (mode === 'demo') {
             think -= dt;
@@ -133,7 +141,7 @@
         const before = look(s.i), after = look(s.i + 1);
         if (s.i + 1 === PACE.fourBits) say('Now 8 bits!');
         else if (after !== before) say(after[3] + ' board!');
-        else if (s.n === 8 && chips % 5 === 0) say('Getting faster!');
+        else if (s.n === 8 && chips % 5 === 0 && s.i < 20) say('Getting faster!');
         if (stages[0] !== s) stages.shift();
         while (stages.length < 4) add();
         update();
@@ -217,7 +225,7 @@
                 if (!on() || mode !== 'play') { when = 0; return; }
                 if (when < a.currentTime) when = a.currentTime + 0.03;
                 while (when < a.currentTime + 0.12) {
-                    const s = current(), near = s ? Math.min(1, s.time / seconds(s.i)) : 1, st = beat % 16, root = ROOTS[Math.floor(beat / 16) % 4];
+                    const s = current(), near = s ? Math.min(1, s.time / seconds(s)) : 1, st = beat % 16, root = ROOTS[Math.floor(beat / 16) % 4];
                     if (st % 4 === 0) tone(48, when, 0.15, 'sine', 0.9, 26, music);
                     if (st % 8 === 4) hiss(when, 0.12, 0.3, 1500, music);
                     if (st % 2) hiss(when, 0.03, 0.08 + near * 0.12, 7000, music);
@@ -327,7 +335,7 @@
         e.preventDefault();
         if (mode !== 'play') return;
         Sound.wake();
-        const x = e.clientX / innerWidth * W, y = e.clientY / innerHeight * H;
+        const at = canvas.getBoundingClientRect(), x = (e.clientX - at.left) / at.width * W, y = (e.clientY - at.top) / at.height * H;
         const s = stages.find(q => !q.lock && Math.abs(Y(q.at) - y) < 78);
         if (s) flip(s, Math.round((x - W / 2) / column(s) + (s.n - 1) / 2));
     });
@@ -356,7 +364,7 @@
     $('soundButton').addEventListener('click', () => { sound = !sound; keep('surgeSound', sound ? 'on' : 'off'); soundLabel(); $('soundButton').blur(); });
     addEventListener('blur', pause);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-    addEventListener('resize', size);
+    new ResizeObserver(size).observe($('game'));
 
     let last = 0;
     function loop(now) {
