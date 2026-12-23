@@ -123,6 +123,13 @@ const Stats = (() => {
             document.getElementById('score').textContent = `Score: ${s.score}`;
             level(s.score);
         },
+        // for a game with its own pop-ups (Surge): notes the award for this score, and returns it if it is a new one
+        reach(score) {
+            const before = reached;
+            reached = AWARDS.filter(([points]) => score >= points).length - 1;
+            if (reached <= before) return null;
+            return { tier: reached + 1, icon: AWARDS[reached][1], name: AWARDS[reached][2], next: AWARDS[reached + 1] };
+        },
         level, streak
     };
 

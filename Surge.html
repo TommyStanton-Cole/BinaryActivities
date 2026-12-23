@@ -38,7 +38,8 @@
         .icons button { width: calc(42 * var(--u)); height: calc(42 * var(--u)); padding: 0; border: 0; background: #1d4a3c; color: white; font-size: calc(19 * var(--u)); cursor: pointer; box-shadow: none; }
         #make { font-size: calc(31 * var(--u)); font-weight: bold; white-space: nowrap; }
         #make.long { font-size: calc(23 * var(--u)); } #make.longer { font-size: calc(18 * var(--u)); }
-        #score { font-size: calc(15 * var(--u)); font-weight: bold; text-align: right; line-height: 1.2; white-space: nowrap; }
+        #tally { font-size: calc(15 * var(--u)); font-weight: bold; text-align: right; line-height: 1.2; white-space: nowrap; }
+        #tally #level, .share-open { display: none !important; } /* share.js adds these: Surge shows them its own way */
         #hud > #working { justify-content: center; gap: calc(11 * var(--u)); min-height: calc(32 * var(--u)); }
         #sum { font-size: calc(19 * var(--u)); font-weight: bold; color: #ffd84a; white-space: nowrap; }
         #sum.long { font-size: calc(16 * var(--u)); } #sum.longer { font-size: calc(13.5 * var(--u)); }
@@ -63,15 +64,18 @@
 
         .screen { position: absolute; inset: 0; display: flex; overflow-y: auto; padding: calc(12 * var(--u)); background: rgba(4, 22, 16, 0.55); }
         .panel { margin: auto; width: min(calc(430 * var(--u)), 100%); background: white; color: #10241c; border-radius: calc(18 * var(--u)); padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(20 * var(--u)); }
-        h2 { margin: 0 0 calc(6 * var(--u)); font-size: calc(29 * var(--u)); line-height: 1.1; }
+        .panel h2 { margin: 0 0 calc(6 * var(--u)); font-size: calc(29 * var(--u)); line-height: 1.1; }
         .panel p { margin: calc(8 * var(--u)) 0; font-size: calc(17 * var(--u)); line-height: 1.35; }
         .panel p.small, .panel .small { font-size: calc(14 * var(--u)); color: #40564d; }
         .panel button { display: block; width: 100%; margin: calc(11 * var(--u)) 0 0; min-height: calc(50 * var(--u)); padding: calc(8 * var(--u)); border: 0; background: #dfe9e4; color: #10241c; font: bold calc(19 * var(--u)) Arial, sans-serif; cursor: pointer; touch-action: manipulation; }
         .panel button.go { background: #ffd84a; font-size: calc(24 * var(--u)); }
         button:focus-visible, a:focus-visible { outline: 4px solid #1565c0; outline-offset: 2px; }
         #orStart { margin-bottom: 0; } .tall #keys { display: none; }
-        #startFrom { display: flex; gap: calc(7 * var(--u)); }
-        #startFrom button { flex: 1; margin-top: calc(6 * var(--u)); padding: 0; font-size: calc(16 * var(--u)); background: #1565c0; border: 0; color: white; }
+        .row { display: flex; gap: calc(7 * var(--u)); }
+        .row button { flex: 1; margin-top: calc(6 * var(--u)); padding: 0; font-size: calc(15 * var(--u)); background: #1565c0; border: 0; color: white; }
+        #modes button { background: #dfe9e4; color: #10241c; }
+        #modes button[aria-pressed=true] { background: #1e7b1e; color: white; } #modes [data-hard=yes][aria-pressed=true] { background: #c62828; }
+        .panel #modeLine { margin: calc(8 * var(--u)) 0 0; }
         .bits { display: flex; justify-content: center; gap: calc(4 * var(--u)); margin: calc(12 * var(--u)) 0; }
         .bits div { flex: 0 1 calc(44 * var(--u)); font-size: calc(13 * var(--u)); font-weight: bold; }
         .bits b { display: block; margin-top: 3px; line-height: calc(40 * var(--u)); font-size: calc(23 * var(--u)); border-radius: calc(8 * var(--u)); background: #dfe9e4; }
@@ -94,7 +98,7 @@
 <canvas id="board" role="img" aria-label="Surge game. Tap switches, or press number keys from the left, so the values switched on add up to the number on the chip."></canvas>
 
 <div id="hud" hidden>
-    <div><div class="icons"><button id="pauseButton" aria-label="Pause">&#10074;&#10074;</button><button id="soundButton"></button></div><div id="make"></div><div id="score"></div></div>
+    <div><div class="icons"><button id="pauseButton" aria-label="Pause">&#10074;&#10074;</button><button id="soundButton"></button></div><div id="make"></div><div id="tally"><div id="score">Score: 0</div><div id="best"></div></div></div>
     <div id="working"><div id="sum"></div><div id="left"></div></div>
     <div id="health"><span id="points"></span><div id="tank" role="img" aria-label="Health"><i id="lost"></i><i id="life"></i></div><span id="healNote"></span></div>
 </div>
@@ -102,14 +106,16 @@
 
 <div class="screen" id="start"><div class="panel">
     <h2>Power the chips!</h2>
-    <p><b>Flip the right switches before the current reaches them.</b></p>
-    <p>Tap the switches that add up to the number on the chip. Sure you're right? Press <b>Send it!</b> early for extra points.</p>
-    <p>❤️ <b>A wrong answer costs health.</b> The further off you are, the more you lose. Get 3 right in a row to start healing.</p>
-    <button class="go" data-from="0">Play</button>
+    <p>Flip the right switches</p>
+    <p>Press <b>Send it!</b> for a quick bonus</p>
+    <p>Wrong answers cost health</p>
+    <div class="row" id="modes"><button data-hard="no">Easy</button><button data-hard="yes">Hard &times;2</button></div>
+    <p class="small" id="modeLine"></p>
+    <button class="go" data-from="denary4">Play</button>
     <p class="small" id="orStart">Or start from:</p>
-    <div id="startFrom"><button data-from="1">8 bits</button><button data-from="2">Hex</button><button data-from="3">Adding</button><button data-from="4">Shifts</button></div>
+    <div class="row" id="startFrom"><button data-from="denary8">8 bits</button><button data-from="hex1">Hex</button><button data-from="add4">Adding</button><button data-from="shift">Shifts</button></div>
     <p class="small" id="bestLine"></p>
-    <p class="small" id="keys">Keyboard: number keys flip the switches from the left, space sends.</p>
+    <p class="small" id="keys">Keys: 1 to 8, then space to send</p>
 </div></div>
 
 <div class="screen" id="over" hidden><div class="panel">
@@ -118,7 +124,9 @@
     <p id="overWhy"></p>
     <div class="bits" id="overBits"></div>
     <p id="overSum"></p>
+    <p id="overAward"></p>
     <button class="go" id="again">Go again</button>
+    <button id="share">&#128203; Share results</button>
     <button id="toStart">Back to start</button>
 </div></div>
 
@@ -130,6 +138,8 @@
     </div>
     <div class="credit">Mr Stanton-Cole</div>
 </div>
+<script src="boom.js"></script>
+<script src="share.js"></script>
 <script src="surge.js"></script>
 
 <footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">

@@ -20,17 +20,23 @@
         surge: 620                         // speed once the switches lock
     };
     // ---- Levels, in order. The last one goes on for ever. ----
-    // note: what to tell them as the level starts
-    const LEVELS = [
-        { kind: 'denary4', chips: 4 },
-        { kind: 'denary8', chips: 5, say: 'Now 8 bits!' },
-        { kind: 'hex1', chips: 5, note: ['Hex!', 'A=10  B=11  C=12', 'D=13  E=14  F=15'] },
-        { kind: 'add4', chips: 5, note: ['Adding!', '1+1 = 0, carry 1', 'Overflow goes in the 16'] },
-        { kind: 'shift', chips: 5, note: ['Shifts!', 'Double: left 1.  Halve: right 1', 'Quadruple: left 2.  Quarter: right 2'] },
-        { kind: 'hex2', chips: 4, note: ['Two-digit hex!', 'Left digit: left 4 switches', 'Right digit: right 4'] },
-        { kind: 'mix', chips: Infinity, say: 'Mix it up!' }
+    // note: what to tell them as the level starts. hard: left out of easy mode
+    const ALL_LEVELS = [
+        { kind: 'denary4', name: '4 bits', chips: 4 },
+        { kind: 'denary8', name: '8 bits', chips: 5, say: 'Now 8 bits!' },
+        { kind: 'hex1', name: 'Hex', chips: 5, hard: true, note: ['Hex!', 'A=10  B=11  C=12', 'D=13  E=14  F=15'] },
+        { kind: 'add4', name: 'Adding', chips: 5, note: ['Adding!', '1+1 = 0, carry 1', 'Overflow goes in the 16'] },
+        { kind: 'shift', name: 'Shifts', chips: 5, hard: true, note: ['Shifts!', 'Double: left 1.  Halve: right 1', 'Quadruple: left 2.  Quarter: right 2'] },
+        { kind: 'hex2', name: 'Two-digit hex', chips: 4, hard: true, note: ['Two-digit hex!', 'Left digit: left 4 switches', 'Right digit: right 4'] },
+        { kind: 'mix', name: 'Everything mixed', chips: Infinity, say: 'Mix it up!' }
     ];
-    const starts = LEVELS.map((_, l) => LEVELS.slice(0, l).reduce((sum, level) => sum + level.chips, 0));
+    const HARD_POINTS = 2;                      // hard mode scores this many times as much
+    let hard, LEVELS, starts;
+    function setMode(isHard) {
+        hard = isHard;
+        LEVELS = ALL_LEVELS.filter(level => hard || !level.hard);
+        starts = LEVELS.map((_, l) => LEVELS.slice(0, l).reduce((sum, level) => sum + level.chips, 0));
+    }
     function levelOf(i) { // which level chip i is in, and how far through it
         let l = LEVELS.length - 1;
         while (i < starts[l]) l--;
@@ -65,8 +71,13 @@
 
     let W, H, K, FLOW, GAP;                 // size in game units, pixels per unit, where the current sits, run-up
     let mode = 'demo', stages, front, next, score, chips, from = 0, bits = [], pops = [], shake = 0, clock = 0, think = 0, banner = 0, bannerText = '';
-    let best = Number(load('surgeBest')) || 0, sound = load('surgeSound') !== 'off', lastTarget = 0, overAt = 0, ended = null;
+    setMode(load('surgeHard') === 'yes');
+    // a best score for each mode, as hard mode scores double
+    const bestKey = () => hard ? 'surgeBestHard' : 'surgeBestEasy';
+    const loadBest = () => Number(load(bestKey()) || (hard && load('surgeBest'))) || 0;
+    let best = loadBest(), sound = load('surgeSound') !== 'off', lastTarget = 0, overAt = 0, ended = null;
     let health = 100, streak = 0, bestBefore = 0, verdict = null, glow = '', glowFor = 0;
+    let tips = [], tally, award = null;
 
     function size() {
         const w = $('game').clientWidth, h = $('game').clientHeight, short = h < 520 && w > h, tall = h > w, d = Math.min(2, devicePixelRatio || 1), k = Math.min(h / (short ? 440 : 620), w / 350);
@@ -147,19 +158,34 @@
         const i = next++, { l, k } = levelOf(i), last = stages[stages.length - 1], u = last ? last.end : 0, at = u + GAP;
         let kind = LEVELS[l].kind;
         if (kind === 'mix') {                   // anything but the same kind twice running
-            const kinds = ['denary8', 'hex1', 'hex2', 'shift', k < 8 ? 'add4' : 'add8'].filter(x => x !== lastKind);
+            const kinds = ['denary8', k < 8 ? 'add4' : 'add8', ...hard ? ['hex1', 'hex2', 'shift'] : []].filter(x => x !== lastKind);
             kind = kinds[any(0, kinds.length - 1)];
         }
         lastKind = kind;
         const q = question(kind, LEVELS[l].kind === 'mix' ? 9 : k);
         stages.push({ ...q, i, l, k, u, fan: at - 145, at, stop: at - 38, join: at + 52, end: at + 165, on: Array(q.n).fill(false), time: 0, lock: false, done: false });
     }
-    // stop and explain a new level; a tap carries on
-    function explain(l) { if (LEVELS[l].note && mode === 'play') { verdict = { time: 6, lines: LEVELS[l].note, tip: true, since: clock }; Sound.level(); } }
+    // stop the game to say something; a tap carries on
+    function tell(tip) {
+        if (mode !== 'play') return;
+        if (verdict) return void tips.push(tip);
+        verdict = { ...tip, tip: true, since: clock };
+        if (tip.tier && sound) Boom.fire(tip.tier); else Sound.level();
+    }
+    const explain = l => LEVELS[l].note && tell({ time: 6, lines: LEVELS[l].note });
+    // the same awards as the rest of the site, from share.js
+    function checkAward() {
+        const now = Stats.reach(score);
+        if (!now || mode !== 'play') return;
+        award = now;
+        tell({ time: 5, tier: now.tier, lines: [`${now.icon} ${now.name}!`, `Award for ${score} points`, now.next ? `Next: ${now.next[2]} at ${now.next[0]}` : 'You reached the very top!'] });
+    }
 
     function begin(start, playing) {
         from = start; front = 0; next = start; stages = []; score = 0; chips = 0; bits = []; pops = []; shake = 0; banner = 0;
-        health = 100; streak = 0; verdict = null; glow = ''; bestBefore = best;
+        health = 100; streak = 0; verdict = null; tips = []; award = null; glow = ''; bestBefore = best;
+        tally = { right: 0, wrong: 0, streak: 0, time: 0, l: 0 };
+        Stats.reach(0);
         mode = playing ? 'play' : 'demo';
         show(playing ? null : 'start');
         size();
@@ -194,6 +220,7 @@
         pops = pops.filter(p => p.life > 0);
         if (glowFor > 0 && (glowFor -= dt) <= 0) { glow = ''; update(); }
         if (mode === 'over') return;
+        tally.time += dt;
         if (verdict) {                          // hold everything still while they read what went wrong
             if ((verdict.time -= dt) <= 0) carryOn();
             return;
@@ -224,10 +251,12 @@
     function arrive(s) {
         s.done = true;
         const sent = total(s), y = Y(s.end);
+        tally.l = Math.max(tally.l, s.l);
         if (sent !== s.target) {
             burst(W / 2, y, '#ff5a3c', 90); shake = 0.45; Sound.crash();
             if (mode === 'demo') return begin(2, false);
             const off = Math.abs(sent - s.target), lost = Math.min(health, damage(off, s.n));
+            tally.wrong++;
             health -= lost; streak = 0; feel('hurt');
             if (!health) {
                 mode = 'over'; ended = s; overAt = performance.now() + 1100;
@@ -236,10 +265,13 @@
             }
             verdict = { time: 2.8, lines: [`Sent ${sent}, needed ${s.target}`, `${off} off: -${lost} health`, s.answer] };
         } else {
-            chips++; streak++; score += 10 + s.early;
-            if (mode === 'play' && score > best) { best = score; keep('surgeBest', best); }
+            const times = hard ? HARD_POINTS : 1;
+            chips++; streak++; score += (10 + s.early) * times;
+            tally.right++; tally.streak = Math.max(tally.streak, streak);
+            if (mode === 'play' && score > best) { best = score; keep(bestKey(), best); }
             burst(W / 2, y, HOT, 60); shake = 0.14; Sound.power(chips);
-            pops.push({ x: W / 2, y: y - 60, text: s.early ? `+10  +${s.early} early` : '+10', life: 1.1, big: true });
+            pops.push({ x: W / 2, y: y - 60, text: s.early ? `+${10 * times}  +${s.early * times} early` : `+${10 * times}`, life: 1.1, big: true });
+            checkAward();
             const gain = Math.min(100 - health, healing(streak));
             if (gain && mode === 'play') {
                 health += gain; feel('heal');
@@ -249,14 +281,14 @@
         const now = levelOf(s.i), then = levelOf(s.i + 1);
         if (then.l !== now.l) {
             if (LEVELS[then.l].say) say(LEVELS[then.l].say);
-            else if (verdict) verdict.next = then.l; else explain(then.l);
+            else explain(then.l);
         } else if (LEVELS[now.l].kind === 'mix' && then.k % 6 === 0) say('Getting faster!');
         if (stages[0] !== s) stages.shift();
         while (stages.length < 4) add();
         update();
     }
     const feel = kind => { glow = kind; glowFor = 1.8; };
-    function carryOn() { const { next } = verdict; verdict = null; if (next) explain(next); update(); }
+    function carryOn() { verdict = null; if (tips.length) tell(tips.shift()); update(); }
     const say = text => { bannerText = text; banner = 1.6; };
     const look = s => BOARDS[(s.l + (LEVELS[s.l].kind === 'mix' ? Math.floor(s.k / 6) : 0)) % BOARDS.length];
 
@@ -265,8 +297,30 @@
         for (const s of ['start', 'over', 'paused']) $(s).hidden = s !== id;
         $('hud').hidden = id === 'start';
         $('send').hidden = id !== null;
-        $('bestLine').textContent = best ? `Best score on this device: ${best}` : '';
+        modeWords();
         document.activeElement?.blur();
+    }
+    function modeWords() {
+        $('modeLine').textContent = hard ? 'With hex and shifts. Double points!' : 'No hex or shifts';
+        $('bestLine').textContent = best ? `Best ${hard ? 'hard' : 'easy'} score on this device: ${best}` : '';
+        for (const b of document.querySelectorAll('[data-hard]')) b.setAttribute('aria-pressed', (b.dataset.hard === 'yes') === hard);
+        for (const b of document.querySelectorAll('[data-from]')) b.hidden = !LEVELS.some(level => level.kind === b.dataset.from);
+    }
+    // rows for the picture that share.js makes
+    window.shareRows = (_, clock) => [
+        ['Mode', hard ? 'Hard (double points)' : 'Easy'],
+        ['Time played', clock(Math.round(tally.time))],
+        ['Chips powered', tally.right],
+        ['Wrong answers', tally.wrong],
+        ['Accuracy', tally.right + tally.wrong ? `${Math.round(100 * tally.right / (tally.right + tally.wrong))}%` : '-'],
+        ['Best streak', tally.streak],
+        ['Got as far as', LEVELS[tally.l].name]
+    ];
+    function share() {
+        document.querySelector('.share-open').click();
+        // a phone showing "desktop sites" makes the box tiny, so scale it up
+        const box = document.querySelector('dialog.share');
+        if (document.body.classList.contains('full') && innerWidth > 780) box.style.zoom = innerWidth * 0.94 / 720;
     }
     function update() {
         if (mode === 'demo') return;
@@ -275,7 +329,8 @@
         const half = (from, to) => { const u = s.on.slice(from, to).map((on, i) => on ? 8 >> i : 0).filter(Boolean); return `${u.join('+') || 0}${u.length > 1 ? ' = ' + u.reduce((a, b) => a + b) : ''}`; };
         $('make').textContent = s.make;
         $('make').className = s.make.length > 14 ? 'longer' : s.make.length > 10 ? 'long' : '';
-        $('score').innerHTML = `Score ${score}<br>Best ${Math.max(best, score)}`;
+        $('score').textContent = `Score: ${score}`; // share.js reads this
+        $('best').textContent = `${award ? award.icon : 'Best:'} ${award ? award.name.split(' ').pop() : Math.max(best, score)}`;
         $('sum').textContent = !used.length ? '' : s.kind === 'hex2' ? `${half(0, 4)}  |  ${half(4, 8)}` : `${used.join('+')} = ${sum}`;
         $('sum').className = used.length > 4 ? 'longer' : used.length > 3 ? 'long' : '';
         // "to go" would give away the answer to hex, adding and shifts, so those get a clue at first instead
@@ -295,7 +350,8 @@
         $('overTitle').textContent = record ? `New best: ${score}!` : `Score: ${score}`;
         $('overWhy').innerHTML = `You sent <b>${total(s)}</b>. The chip needed <b>${s.target}</b>${s.top === 'Hex' ? ` (hex ${s.shown})` : ''}.`;
         $('overBits').innerHTML = s.on.map((on, i) => `<div>${label(s, i)}<b class="${on !== !!(s.target & value(s, i)) ? 'bad' : on ? 'on' : ''}">${on ? 1 : 0}</b></div>`).join('');
-        $('overSum').innerHTML = `<b>${s.answer}</b><br><span class="small">Red switches needed flipping. Chips powered: ${chips}</span>`;
+        $('overSum').innerHTML = `<b>${s.answer}</b><br><span class="small">Red switches needed flipping</span>`;
+        $('overAward').innerHTML = award ? `<b>${award.icon} ${award.name} award</b>` : '50 points earns a Bronze award';
         show('over');
         update();
     }
@@ -426,7 +482,7 @@
         if (verdict) {
             const y = H * 0.5, w = Math.min(W - 16, 330), [first, second, third] = verdict.lines, tip = verdict.tip;
             box(W / 2 - w / 2, y - 66, w, tip ? 162 : 132, 14, tip ? INK : '#8e1b1b');
-            write(first, W / 2, y - 40, tip ? 32 : 25, 'white');
+            write(first, W / 2, y - 40, first.length > 17 ? 21 : tip ? 32 : 25, 'white');
             write(second, W / 2, y - 3, tip ? second.length > 28 ? 17 : 24 : 30, HOT);
             write(third, W / 2, y + (tip ? 30 : 38), tip ? third.length > 28 ? 17 : 24 : third.length > 24 ? 16 : 21, tip ? HOT : 'white');
             if (tip) write('Tap to carry on', W / 2, y + 70, 17, 'white');
@@ -491,9 +547,11 @@
             else if (mode === 'paused') resume(); else begin(0, true);
         } else if (mode === 'paused' && e.code === 'Escape') resume();
     });
-    for (const b of document.querySelectorAll('[data-from]')) b.addEventListener('click', () => begin(starts[b.dataset.from], true));
+    for (const b of document.querySelectorAll('[data-from]')) b.addEventListener('click', () => begin(starts[LEVELS.findIndex(level => level.kind === b.dataset.from)], true));
     // pointerdown, so a quick press on a phone counts straight away
     $('send').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); if (verdict) skipTip(); else send(); });
+    for (const b of document.querySelectorAll('[data-hard]')) b.addEventListener('click', () => { setMode(b.dataset.hard === 'yes'); keep('surgeHard', b.dataset.hard); best = loadBest(); begin(2, false); });
+    $('share').addEventListener('click', share);
     $('again').addEventListener('click', () => begin(from, true));
     $('toStart').addEventListener('click', () => begin(2, false));
     $('quit').addEventListener('click', () => begin(2, false));
@@ -519,5 +577,5 @@
         requestAnimationFrame(loop);
     }
     soundLabel(); begin(2, false); requestAnimationFrame(loop);
-    if (location.hash === '#test') window.SurgeTest = { state: () => ({ mode, stages, front, score, chips, FLOW, W, H, GAP, y: s => Y(s.at), x: X, s: current() }), step, value, total, flip, send, seconds, damage, question, levelOf, LEVELS, starts, info: () => ({ health, streak, verdict, best }) };
+    if (location.hash === '#test') window.SurgeTest = { state: () => ({ mode, stages, front, score, chips, FLOW, W, H, GAP, y: s => Y(s.at), x: X, s: current() }), step, value, total, flip, send, seconds, damage, question, levelOf, award: () => award, info: () => ({ health, streak, verdict, best }) };
 })();
