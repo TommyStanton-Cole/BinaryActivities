@@ -184,11 +184,13 @@
     }
     const explain = l => LEVELS[l].note && tell({ time: 6, lines: LEVELS[l].note });
     // the same awards as the rest of the site, from share.js
+    // the next award is named in its own colour, close to its explosion in boom.js. The top one is a rainbow
+    const NEXT = 'Next: ', AWARD_COLOURS = ['', '#e0913c', '#c8d0da', '#ffb300', '#7fe9ff', '#39ff14', '#c77dff', '#ff4fd8', ['#ff6b57', '#ffe600', '#39ff14', '#00e5ff', '#ff4fd8']];
     function checkAward() {
         const now = Stats.reach(score);
         if (!now || mode !== 'play') return;
         award = now;
-        tell({ time: 5, tier: now.tier, lines: [`${now.icon} ${now.name}!`, `Reward for ${now.at} points!`, now.next ? `Next: ${now.next[2]} at ${now.next[0]}` : 'You reached the very top!'] });
+        tell({ time: 5, tier: now.tier, lines: [`${now.icon} ${now.name}!`, `Reward for ${now.at} points!`, now.next ? `${NEXT}${now.next[2]} at ${now.next[0]}` : 'You reached the very top!'] });
     }
 
     function begin(start, playing) {
@@ -529,7 +531,8 @@
             write(first, W / 2, y - 40, first.length > 17 ? 21 : tip ? 32 : 25, 'white');
             write(second, W / 2, y - 3, tip ? verdict.tier ? fit(second, 24, w - 24) : second.length > 28 ? 17 : 24 : 30, HOT);
             if (points) write(points, W / 2, y + 32, 30, HOT);
-            write(third, W / 2, y + (tip ? 30 : points ? 72 : 38), tip ? third.length > 28 ? 17 : 24 : third.length > 24 ? 16 : 21, tip ? HOT : 'white');
+            if (verdict.tier && third.startsWith(NEXT)) nextAward(third.slice(NEXT.length), y + 30, w - 24);
+            else write(third, W / 2, y + (tip ? 30 : points ? 72 : 38), tip ? third.length > 28 ? 17 : 24 : third.length > 24 ? 16 : 21, tip ? HOT : 'white');
             if (tip) write('Tap to carry on', W / 2, y + 70, 17, 'white');
         } else if (banner && mode !== 'demo') { g.globalAlpha = Math.min(1, banner * 3); box(-20, H * 0.5 - 32, W + 40, 64, 0, INK); write(bannerText, W / 2, H * 0.5, 34, 'white'); g.globalAlpha = 1; }
         g.restore();
@@ -572,6 +575,19 @@
     function fit(text, size, room) { // the biggest size, up to this one, that fits the room
         g.font = `bold ${size}px Arial, sans-serif`;
         return Math.min(size, size * room / g.measureText(text).width);
+    }
+    function nextAward(text, y, room) {
+        const px = fit(NEXT + text, 24, room);
+        g.font = `bold ${px}px Arial, sans-serif`;
+        const all = g.measureText(NEXT + text).width, left = W / 2 - all / 2, x = left + g.measureText(NEXT).width;
+        let colour = AWARD_COLOURS[verdict.tier + 1];
+        if (Array.isArray(colour)) {
+            const rainbow = g.createLinearGradient(x, 0, left + all, 0);
+            colour.forEach((c, i) => rainbow.addColorStop(i / (colour.length - 1), c));
+            colour = rainbow;
+        }
+        write(NEXT, left, y, px, HOT, 'left');
+        write(text, x, y, px, colour, 'left');
     }
     function skipTip() { if (verdict && verdict.tip && clock - verdict.since > 0.5) carryOn(); }
     canvas.addEventListener('pointerdown', e => {
