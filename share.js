@@ -111,7 +111,7 @@ const Stats = (() => {
             if (++goes === 2) s.score = Math.max(0, s.score - 5);
             return s.score;
         },
-        hint() { s.hints++; helped = true; },
+        hint(free) { s.hints++; if (!free) helped = true; }, // Hexadecimal's table costs no points
         skip() { s.skips++; s.streak = 0; helped = false; goes = 0; },
         quiz(firstTime) {
             s.quizzes++;

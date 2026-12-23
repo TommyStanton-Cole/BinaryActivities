@@ -24,32 +24,28 @@
         .main { background: #32CD32; color: white; font-size: 24px; }
         .hint { background: #FFA500; border-color: #FFA500; color: white; font-size: 24px; }
         #feedback { font-size: 24px; font-weight: bold; min-height: 32px; }
-        #help { font-size: 20px; line-height: 1.7; }
         .flash { position: absolute; inset: 0; z-index: 999; display: none; pointer-events: none; border-radius: 10px; }
         .credit { font-size: 18px; font-style: italic; text-align: right; color: gray; margin-top: 20px; }
         /* the 16 times table: down the left-hand side of the question */
         .play-area { position: relative; }
         .times { position: absolute; left: 0; top: 0; z-index: 2; width: 128px; text-align: left; }
-        .times summary { display: inline-block; list-style: none; cursor: pointer; font-size: 15px; white-space: nowrap; color: #555; background: white; border: 1px solid #bbb; border-radius: 999px; padding: 6px 12px; user-select: none; }
-        .times summary::-webkit-details-marker { display: none; }
-        .times table { margin-top: 8px; width: 100%; border-collapse: collapse; font: 18px/1.25 Arial, sans-serif; text-align: center; background: white; }
+        .times table { width: 100%; border-collapse: collapse; font: 18px/1.25 Arial, sans-serif; text-align: center; background: white; }
         .times th, .times td { border: 2px solid #555; padding: 1px 4px; white-space: nowrap; }
         .times th { background: #081a33; color: white; font-size: 16px; }
         .times tr:nth-child(even) td { background: #FFFDD0; }
         .times td:first-child { font-weight: bold; }
-        .play-area:has(.times[open]) { min-height: 460px; }
+        .play-area:has(.times:not([hidden])) { min-height: 460px; }
         @media (min-width: 1200px) {
             .times { right: calc(100% + 42px); left: auto; }
-            .times summary { box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
         }
         /* phones: move the question over to make room */
         @media (max-width: 599px) {
             .times { width: 94px; }
             .times table { font-size: 15px; }
             .times th { font-size: 13px; }
-            .play-area:has(.times[open]) { padding-left: 98px; }
-            .play-area:has(.times[open]) input { width: 130px; font-size: 20px; }
-            .play-area:has(.times[open]) .question { font-size: 52px; padding: 5px 16px; }
+            .play-area:has(.times:not([hidden])) { padding-left: 98px; }
+            .play-area:has(.times:not([hidden])) input { width: 130px; font-size: 20px; }
+            .play-area:has(.times:not([hidden])) .question { font-size: 52px; padding: 5px 16px; }
         }
     </style>
     <link rel="stylesheet" href="buttons.css">
@@ -63,10 +59,9 @@
     <div class="header"><div id="score">Score: 0</div><div id="timer">Time: 00:00</div></div>
     <p>Convert this hexadecimal number into <b>8-bit binary</b> and <b>denary</b>.</p>
     <div class="play-area">
-    <details class="times">
-        <summary>👁 16×</summary>
+    <div class="times" id="table" hidden>
         <table aria-label="16 times table"><thead><tr><th>Hex</th><th>× 16</th></tr></thead><tbody id="times"></tbody></table>
-    </details>
+    </div>
     <div class="question" id="question"></div>
     <form id="form" autocomplete="off">
         <div class="answer"><label>Binary: <input id="binary" maxlength="9" inputmode="numeric"></label></div>
@@ -77,7 +72,6 @@
     </form>
     <div id="feedback" role="status"></div>
     </div>
-    <div id="help"></div>
     <div class="credit">Mr Stanton-Cole</div>
 </div>
 <footer style="margin-top:40px; font-size:14px; color:gray; text-align:center;">
@@ -106,7 +100,7 @@ function next() {
     do number = Math.floor(Math.random() * 256); while (number === last);
     hinted = false;
     $('question').textContent = hex();
-    $('help').innerHTML = '';
+    $('table').hidden = true;
     for (const id of ['binary', 'denary']) { $(id).value = ''; $(id).className = ''; }
     $('binary').focus();
 }
@@ -122,7 +116,7 @@ function play(sound) {
     sound.play().catch(() => {});
 }
 
-const showHintCount = () => $('hint').textContent = `Hint (${hints})`;
+const showHintCount = () => $('hint').textContent = `Hint: ×16 (${hints})`;
 
 $('form').addEventListener('submit', e => {
     e.preventDefault();
@@ -152,11 +146,8 @@ $('form').addEventListener('submit', e => {
 $('hint').addEventListener('click', () => {
     if (hinted || hints < 1) return;
     hinted = true; hints--; showHintCount();
-    Stats.hint();
-    const [a, b] = [...hex()];
-    $('help').innerHTML = `Split it into two nibbles. Use the columns <b>8 4 2 1</b> for each.<br>
-        ${a} is worth <b>${parseInt(a, 16)}</b> and ${b} is worth <b>${parseInt(b, 16)}</b>.<br>
-        Denary = (first digit &times; 16) + second digit`;
+    Stats.hint(true); // counted in the results, but no points lost
+    $('table').hidden = false;
 });
 
 $('skip').addEventListener('click', () => {
