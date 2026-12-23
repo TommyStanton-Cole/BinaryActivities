@@ -285,7 +285,15 @@ const Music={next:0,sync(b){this.next=Math.ceil(b*4-.001)},
 /* ---------- drawing ---------- */
 const cv=$('game'),g=cv.getContext('2d');let VW=640,VH=360,GY=260,CX=140,K=1;
 const trail=[],pops=[];let parts=[],shake=0,zoom=0,ring=0,hue=215,clock=0;
-function size(){const w=innerWidth||640,h=innerHeight||360,d=Math.min(2,devicePixelRatio||1);const k=Math.min(h/360,w/430);VW=w/k;VH=h/k;K=k*d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);GY=Math.round(Math.max(VH*.74,VH-200<VH*.74?VH*.74:VH*.66));CX=clamp(VW*.25,85,190)}
+// how much bigger the page is than the phone it is on: 1, unless "Desktop site" is switched on
+function oversize(w,h){
+ if(!matchMedia('(pointer: coarse)').matches)return 1;
+ const a=screen.width,b=screen.height,sw=w>h?Math.max(a,b):Math.min(a,b);
+ return Math.max(1,w/sw,h/w>1.6&&w>600?w/420:1,w/h>1.9&&w>900?h/400:1);
+}
+function size(){const w=innerWidth||640,h=innerHeight||360,z=oversize(w,h),ui=$('ui').style,root=document.documentElement;
+ ui.width=w/z+'px';ui.height=h/z+'px';ui.transform=z>1?'scale('+z+')':'';root.style.setProperty('--vw',w/z/100+'px');root.style.setProperty('--vh',h/z/100+'px');root.classList.toggle('low',w>h&&h/z<=520);
+ const d=Math.min(2,devicePixelRatio||1);const k=Math.min(h/360,w/430);VW=w/k;VH=h/k;K=k*d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);GY=Math.round(Math.max(VH*.74,VH-200<VH*.74?VH*.74:VH*.66));CX=clamp(VW*.25,85,190)}
 addEventListener('resize',size);
 const sx=b=>CX+b*U-R.beat*U;
 function part(x,y,vx,vy,c,s,l,r){if(parts.length<260)parts.push({x,y,vx,vy,c,s,l,m:l,r:r||0})}

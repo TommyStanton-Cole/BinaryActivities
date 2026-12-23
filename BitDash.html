@@ -7,9 +7,12 @@
 <title>Bit Dash</title>
 <style>
 @font-face{font-family:Lexend;src:url(lexend.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--h:190;--ink:#1d2340;--key:#fffaf0;--edge:#d9cdb8;--sticky:#ffdb4d;--on:#35cf7c;--red:#ff5a3c}
+:root{color-scheme:light;--vw:1vw;--vh:1vh;--h:190;--ink:#1d2340;--key:#fffaf0;--edge:#d9cdb8;--sticky:#ffdb4d;--on:#35cf7c;--red:#ff5a3c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#a9e2ee;color:var(--ink);font:500 16px/1.45 Lexend,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+/* the words and buttons: bitdash.js sizes this, and enlarges it when a phone is showing the desktop site */
+#ui{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none}
+#ui>*{pointer-events:auto}#ui>#hud{pointer-events:none}
 canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 h1,h2,h3,button,.big{font-weight:800;margin:0;line-height:1.1}
 h2{font-size:32px;letter-spacing:-.02em}
@@ -32,13 +35,13 @@ button.go{background:var(--red);color:#fff;box-shadow:0 5px 0 #b93218,0 7px 0 2p
 #title{justify-content:space-between;text-align:center}
 #title .home{position:absolute;top:14px;left:14px}
 #title .home img{display:block;width:44px;height:44px}
-#title h1{display:flex;flex-wrap:wrap;justify-content:center;gap:.06em .34em;font-size:clamp(48px,min(12vw,21vh),124px);margin-top:max(3vh,8px);line-height:1}
+#title h1{display:flex;flex-wrap:wrap;justify-content:center;gap:.06em .34em;font-size:clamp(48px,min(12*var(--vw),21*var(--vh)),124px);margin-top:max(3*var(--vh),8px);line-height:1}
 #title h1 span{display:flex;gap:.08em}
 #title h1 i{font-style:normal;font-weight:900;width:1.02em;height:1.02em;line-height:.98em;border-radius:.2em;background:var(--key);box-shadow:0 .12em 0 var(--edge),0 .17em 0 .03em rgba(29,35,64,.22)}
 #title h1 i.a{background:var(--red);color:#fff;box-shadow:0 .12em 0 #b93218,0 .17em 0 .03em rgba(29,35,64,.22)}
 #title h1 i.b{background:var(--sticky);box-shadow:0 .12em 0 #c99a10,0 .17em 0 .03em rgba(29,35,64,.22)}
-#title .say{display:inline-block;font-size:clamp(16px,2.4vh,20px);font-weight:600;margin-top:28px;background:var(--key);padding:5px 16px;border-radius:999px}
-#title .go{font-size:clamp(24px,4.4vw,34px);padding:12px 54px;margin-bottom:16px;border-radius:16px}
+#title .say{display:inline-block;font-size:clamp(16px,2.4*var(--vh),20px);font-weight:600;margin-top:28px;background:var(--key);padding:5px 16px;border-radius:999px}
+#title .go{font-size:clamp(24px,4.4*var(--vw),34px);padding:12px 54px;margin-bottom:16px;border-radius:16px}
 #title .tray{background:var(--ink);padding:0 20px 12px;border-radius:20px;max-width:100%}
 #title .tray button:not(.go){box-shadow:0 5px 0 var(--edge)}
 #title .tray .go{margin-top:-22px}
@@ -79,10 +82,10 @@ td{padding:9px 6px;text-align:left;border-bottom:2px solid rgba(29,35,64,.15)}
 #pct{font-size:18px;text-align:right}
 #ask{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto 0;width:fit-content;padding:6px 16px 10px;border-radius:18px;background:rgba(255,250,240,.82)}
 #say{text-align:center}
-#prompt{font-size:clamp(26px,5.2vh,44px);white-space:nowrap;letter-spacing:-.02em}
-#sofar{color:#c2340f;font-weight:800;font-size:clamp(20px,3.4vh,28px);min-height:1.45em;font-variant-numeric:tabular-nums}
-#sum{font-weight:700;font-size:min(17px,4.1vw);line-height:1.3;min-height:1.3em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-.reg{--s:min(10vw,8.2vh,54px);display:grid;gap:3px 4px;justify-content:center}
+#prompt{font-size:clamp(26px,5.2*var(--vh),44px);white-space:nowrap;letter-spacing:-.02em}
+#sofar{color:#c2340f;font-weight:800;font-size:clamp(20px,3.4*var(--vh),28px);min-height:1.45em;font-variant-numeric:tabular-nums}
+#sum{font-weight:700;font-size:min(17px,4.1*var(--vw));line-height:1.3;min-height:1.3em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reg{--s:min(10*var(--vw),8.2*var(--vh),54px);display:grid;gap:3px 4px;justify-content:center}
 .reg div{width:var(--s);text-align:center;font-weight:800}
 .reg .v{font-weight:700;font-size:13px;line-height:1.2}
 .reg .o{font-size:calc(var(--s)*.5);line-height:1.1}
@@ -92,14 +95,21 @@ td{padding:9px 6px;text-align:left;border-bottom:2px solid rgba(29,35,64,.15)}
 .reg .a.zero{background:var(--ink);color:#fff}
 .reg .a.bad{background:var(--red);color:#fff}
 .reg .nib{margin-left:12px}
-@media(orientation:landscape) and (max-height:520px){#hud{padding-top:6px}#ask{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 22px;margin-top:-14px;padding:4px 16px 6px}#say{min-width:150px}#sum{grid-column:1/-1;font-size:15px}#prompt{font-size:26px}#sofar{font-size:19px;line-height:1.2}
-#title .say{margin-top:18px}#title .go{margin-bottom:12px}#title .credit{margin-top:8px}}
+.low #hud{padding-top:6px}
+.low #ask{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 22px;margin-top:-14px;padding:4px 16px 6px}
+.low #say{min-width:150px}
+.low #sum{grid-column:1/-1;font-size:15px}
+.low #prompt{font-size:26px}
+.low #sofar{font-size:19px;line-height:1.2}
+.low #title .say{margin-top:18px}
+.low #title .go{margin-bottom:12px}
+.low #title .credit{margin-top:8px}
 
 /* end cards */
 #crash,#win,#pause{justify-content:center;text-align:center;background:rgba(29,35,64,.45)}
 .card{background:var(--key);border-radius:18px;padding:22px;width:min(520px,100%);display:grid;gap:13px;justify-items:center;margin:auto;box-shadow:0 8px 0 var(--edge)}
-.card .big{font-size:clamp(34px,10vh,60px);letter-spacing:-.03em}
-.card .reg{--s:min(9vw,44px)}
+.card .big{font-size:clamp(34px,10*var(--vh),60px);letter-spacing:-.03em}
+.card .reg{--s:min(9*var(--vw),44px)}
 .card .reg .a{background:#e6dfd0}.card .reg .a.one{background:var(--on)}.card .reg .a.zero{background:var(--ink)}.card .reg .a.bad{background:var(--red)}
 .card button:not(.go){background:#fff}
 .card input{font:800 26px Lexend,sans-serif;width:120px;text-align:center;text-transform:uppercase;padding:6px;border:3px solid var(--ink);border-radius:12px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
@@ -111,6 +121,7 @@ td{padding:9px 6px;text-align:left;border-bottom:2px solid rgba(29,35,64,.15)}
 <body>
 <canvas id="game" role="img" aria-label="Bit Dash game. Tap, click or press space to jump."></canvas>
 
+<div id="ui">
 <div id="hud" hidden>
   <div class="line"><button id="bPause" aria-label="Pause">II</button><div class="bar" id="progBar"><i id="prog"></i></div><div class="gap" id="progGap"></div><div class="big" id="pct"></div></div>
   <div id="ask"><div id="say"><div class="big" id="prompt"></div><div id="sofar"></div></div><div class="reg" id="reg"></div><div id="sum"></div></div>
@@ -169,6 +180,7 @@ td{padding:9px 6px;text-align:left;border-bottom:2px solid rgba(29,35,64,.15)}
 
 <div class="screen" id="win" hidden><div class="card"><div class="big">Level done!</div><p id="wText" style="font-size:18px"></p><div class="row"><button class="go" id="bNext">Next level</button><button id="bAgain">Play again</button><button id="bWinLevels">Levels</button></div></div></div>
 
+</div>
 <script src="bitdash.js"></script>
 </body>
 </html>
