@@ -189,8 +189,11 @@ const playFull=n=>{const was=full&&(!n||n===pick);stop();if(was)return;
  if(onSp())onReady=()=>setTimeout(once,300);slow=setTimeout(once,3000)};
 const stop=()=>{if(raf||want||full)pauseAll();want=false;full=false;onReady=null;songs();clearTimeout(slow);if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
 const label=()=>{const k=S.r>=0&&R[S.r].k;$('go').textContent=k==='tune'?'Play 8 seconds':k==='real'?'Play 8 seconds':'Start 60 seconds'};
-const beep=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;o.type='square';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)};
-const count=(sec,end)=>{const t0=performance.now();const f=()=>{const p=(performance.now()-t0)/1000/sec;$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf&&!full&&!want)stop()},600)}};raf=requestAnimationFrame(f)};
+// Bidding round sounds: tick-tock, beeps for the last 10 seconds, then a sad buzzer
+const blip=(f,len,vol,type,when=0,to=f)=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(to,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02)};
+const tick=n=>{if(n>10)blip(n%2?900:650,.07,.35,'triangle');else if(n>3)blip(880,.14,.3,'square');else{blip(1175,.14,.4,'square');blip(1175,.14,.4,'square',.5)}};
+const buzz=()=>{blip(233,.28,.4,'sawtooth');blip(208,.28,.4,'sawtooth',.3);blip(185,1.1,.45,'sawtooth',.6,120)};
+const count=(sec,end,each)=>{const t0=performance.now();let was;const f=()=>{const p=(performance.now()-t0)/1000/sec,left=Math.ceil(sec-p*sec);if(each&&p<1&&left!==was)each(was=left);$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf&&!full&&!want)stop()},600)}};raf=requestAnimationFrame(f)};
 const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const hz=n=>440*2**((N[n[0]]+(n[1]==='#'?1:0)+12*(+n.at(-1)+1)-69)/12);
 function tune(v,bpm,str){
@@ -246,7 +249,7 @@ $('list').onclick=e=>{const b=e.target.closest('[data-song]');if(b)playFull(b.da
 $('swap').onclick=()=>{stop();S.player=onSp()?'youtube':'spotify';save();cue();label()};
 $('back').onclick=()=>{stop();pick=null;S.r=-1;draw()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real')play();else count(60,beep)};
+$('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real')play();else count(60,buzz,tick)};
 $('add').onclick=()=>{if(S.teams.length<8){S.teams.push({n:'Team '+(S.teams.length+1),s:0});teams();drawBid()}};
 $('del').onclick=()=>{if(S.teams.length>1){S.teams.pop();teams();drawBid()}};
 let arm=0;$('zero').onclick=()=>{if(!arm){arm=1;$('zero').textContent='Tap again to reset';setTimeout(()=>{arm=0;$('zero').textContent='Reset scores'},2500)}else{S.teams.forEach(t=>t.s=0);S.done=[];S.bids={};teams();draw()}};
