@@ -32,7 +32,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 @media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:230px;order:-1}}
 </style>
 <main id="home">
-<section class="hero"><div><h1>The Sprout Quiz</h1><p>For the quizmaster's eyes only. Teams need paper and a pen. Read each question aloud, then use the marking list at the end of each round.</p></div>
+<section class="hero"><div><h1>The Sprout Quiz</h1><p id="intro">For the quizmaster's eyes only. Teams need paper and a pen. Read each question aloud, then use the marking list at the end of each round.</p><button id="tvmode" aria-pressed="false" style="margin-top:14px">Turn on TV mode</button></div>
 <svg viewBox="0 0 400 380" role="img" aria-label="A smug sprout wearing a paper crown">
 <ellipse cx="200" cy="355" rx="130" ry="14" fill="#7d0829"/>
 <circle cx="200" cy="225" r="130" fill="#7fb13b"/>
@@ -54,6 +54,14 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 #mark{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(20px,4vw,40px)}#mark ol{padding-left:28px;margin:16px 0}#mark li{padding:8px 0}#mark b{font:400 23px/1.15 "Lilita One",Impact,sans-serif;display:block}
 #tv{display:grid;gap:12px}#sp-wrap iframe{display:block;width:100%;border:0}#yt-wrap{display:grid;gap:12px}#swap{justify-self:start;font-size:16px;min-height:44px}#yt-wrap iframe{display:block;width:100%;max-width:420px;aspect-ratio:16/9;height:auto;min-height:200px;border:0;border-radius:12px}#tv input{display:block;margin-top:6px;width:110px;min-height:44px;font:800 18px Nunito,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}#msg:empty{display:none}
 #bid{display:grid;gap:16px}#bid .row{gap:12px 28px}#who.row{gap:8px;margin-top:6px}#who button{background:#ecd6c4;font-size:17px}#who button[aria-pressed=true]{background:var(--red);color:var(--cream)}.step{display:flex;align-items:center;gap:8px;margin-top:6px}.step button{width:52px;padding:0;font-size:24px}.step output{min-width:52px;text-align:center;font:400 34px/1 "Lilita One",Impact,sans-serif}#settle{justify-self:start;text-align:left}button:disabled{opacity:.5;cursor:default}
+#reveal{justify-self:start}
+.tv #open,.tv #yt{display:none}
+.tv.hush #sp-wrap,.tv.hush #yt-wrap{position:relative}
+.tv.hush #tv iframe{opacity:0;pointer-events:none}
+.tv.hush #tv{background:#ecd6c4;border-radius:14px;padding:14px}
+.tv.hush #tv::before{content:"No peeking! The song stays hidden until the answer is shown.";font-weight:800}
+.tv.hush #sp-wrap{height:0;overflow:hidden}
+@media(min-width:1000px){.tv main{max-width:1200px}.tv #card{padding:56px}.tv #card h2{font-size:60px}.tv #card,.tv #mark{font-size:26px}.tv #card button{font-size:26px}.tv #ans .big{font-size:52px}.tv #mark ol{columns:2}.tv #mark b{font-size:30px}.tv #mark li{break-inside:avoid}}
 #card .alt{background:var(--red)}
 #play .nav{margin-top:16px}#play .nav button{flex:1 1 130px}
 </style>
@@ -67,6 +75,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 <div class="row"><div><p>Their bid</p><div class="step"><button class="alt" data-f="n" data-d="-1" aria-label="Lower the bid">−</button><output id="bn"></output><button data-f="n" data-d="1" aria-label="Raise the bid">+</button></div></div>
 <div><p>Right answers so far</p><div class="step"><button class="alt" data-f="g" data-d="-1" aria-label="One fewer right answer">−</button><output id="bg"></output><button data-f="g" data-d="1" aria-label="One more right answer">+</button></div></div></div>
 <button id="settle"></button></div>
+<button id="reveal">Show answer</button>
 <div id="ans" aria-live="polite"><p>Answer, just for you</p><div class="big" id="a"></div><p id="n"></p></div></div>
 <div id="mark" hidden><h2>Swap papers and mark</h2><ol id="list"></ol><p>Type each team's new total below, or tap + for each point.</p></div>
 <div class="row nav"><button class="alt" id="prev">Back</button><button class="alt" id="next" style="background:var(--gold);color:var(--ink)">Next</button></div></main>
@@ -128,7 +137,7 @@ const R=[
 const V={"Mr Brightside": "gGdGFtwCNBE", "Eye of the Tiger": "btPJPFnesV4", "Billie Jean": "Zi_XLOBDo_Y", "Under Pressure": "a01QQZyl-_I", "Africa": "FTQbiNvZqaY", "Seven Nation Army": "0J2QdDbelmY", "Wannabe": "gJLIiF15wjQ", "Don't Stop Me Now": "HgzGwKwLmgM", "Last Christmas": "E8gmARGvPlI", "Driving Home for Christmas": "DrOAoNPdBb4", "Wonderwall": "bx1Bh8ZvH84", "...Baby One More Time": "C-u5WLJ9Yk4", "Smells Like Teen Spirit": "hTWKbfoikeg", "Bitter Sweet Symphony": "1lyu1KKwC74", "Barbie Girl": "ZyhrYis509A", "Rhythm Is a Dancer": "JYIaWeVL1JM", "Song 2": "SSbBvKaM6sk", "Blue (Da Ba Dee)": "68ugkg9RePc", "No Limit": "7kmEEkECFQw", "Livin' la Vida Loca": "p47fEXGabaY"};
 // Spotify track for each real song
 const SP={"Mr Brightside": "3n3Ppam7vgaVa1iaRUc9Lp", "Eye of the Tiger": "2KH16WveTQWT6KOG9Rg6e2", "Billie Jean": "7J1uxwnxfQLu4APicE5Rnj", "Under Pressure": "2fuCquhmrzHpu5xcA1ci9x", "Africa": "2374M0fQpWi3dLnB54qaLX", "Seven Nation Army": "3dPQuX8Gs42Y7b454ybpMR", "Wannabe": "1Je1IMUlBXcx1Fz0WE7oPT", "Don't Stop Me Now": "7hQJA50XrCWABAu5v6QZ4i", "Last Christmas": "2FRnf9qhLbvw8fu4IBXx78", "Driving Home for Christmas": "3Z3QhZAZpqwZa1phsbQ3JZ", "Wonderwall": "1qPbGZqppFwLwcBC1JQ6Vr", "...Baby One More Time": "3MjUtNVVq3C8Fn0MP3zhXa", "Smells Like Teen Spirit": "4CeeEOM32jQcH3eN9Q2dGj", "Bitter Sweet Symphony": "57iDDD9N9tTWe75x6qhStw", "Barbie Girl": "5ZrDlcxIDZyjOzHdYW1ydr", "Rhythm Is a Dancer": "5mFQCdbvuzVATC7tP7XsPp", "Song 2": "3GfOAdcoc3X5GPiiXmpBjK", "Blue (Da Ba Dee)": "2yAVzRiEQooPEJ9SYx11L3", "No Limit": "1hGvGM76KOX6tpAyaHB0au", "Livin' la Vida Loca": "0Ph6L4l8dYUuXFmb71Ajnd"};
-let S={bids:{},player:'spotify',r:-1,i:0,done:[],start:{},teams:[{n:'Team Sprout',s:0},{n:'Team Gravy',s:0}]};
+let S={tv:false,show:false,bids:{},player:'spotify',r:-1,i:0,done:[],start:{},teams:[{n:'Team Sprout',s:0},{n:'Team Gravy',s:0}]};
 const K='sproutquiz';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 let ac,out,raf;
@@ -165,7 +174,7 @@ window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt-box',{host:'https://www
 const play=()=>{if(!(onSp()?spReady:ytReady)){say('Still loading the player. Try again in a moment.');return}
  say('');want=true;$('go').textContent='Loading...';
  if(onSp())spPlayed?sp.restart():sp.play();else yt.loadVideoById({videoId:V[song()],startSeconds:from()});
- slow=setTimeout(()=>{if(want){want=false;label();say('Not started? Tap play on the player itself. It still stops after 8 seconds.')}},4000)};
+ slow=setTimeout(()=>{if(want){want=false;label();say(S.tv&&!S.show?'Not started? Tap Play again, or try the other player.':'Not started? Tap play on the player itself. It still stops after 8 seconds.')}},4000)};
 const stop=()=>{if(raf||want)pauseAll();want=false;clearTimeout(slow);if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
 const label=()=>{const k=S.r>=0&&R[S.r].k;$('go').textContent=k==='tune'?'Play 8 seconds':k==='real'?'Play 8 seconds':'Start 60 seconds'};
 const beep=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;o.type='square';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)};
@@ -199,20 +208,26 @@ $('bid').onclick=e=>{const x=e.target.closest('.step button');if(!x)return;const
 $('settle').onclick=()=>{const b=bid(),sum=k=>b.add.forEach((v,i)=>{if(S.teams[i])S.teams[i].s+=v*k});
  if(b.add){sum(-1);b.add=null}else{const won=b.g>=b.n;b.add=S.teams.map((t,i)=>(i===b.t)===won?b.n:0);sum(1);stop()}
  teams();drawBid()};
+function mode(){const B=document.body.classList;B.toggle('tv',S.tv);B.toggle('hush',S.tv&&!S.show);
+ $('tvmode').textContent=S.tv?'TV mode is on. Turn off':'Turn on TV mode';$('tvmode').setAttribute('aria-pressed',S.tv);
+ $('intro').textContent=S.tv?'Everyone can watch this screen. Answers stay hidden until you tap Show answer. Teams need paper and a pen.':"For the quizmaster's eyes only. Teams need paper and a pen. Read each question aloud, then use the marking list at the end of each round. Sharing the screen? Turn on TV mode to hide the answers.";
+ $('reveal').hidden=!S.tv;$('reveal').textContent=S.show?'Hide answer':'Show answer';$('ans').hidden=S.tv&&!S.show}
+$('tvmode').onclick=()=>{S.tv=!S.tv;S.show=false;draw()};
+$('reveal').onclick=()=>{S.show=!S.show;mode();save()};
 function draw(){
  const on=S.r>=0;$('home').hidden=on;$('play').hidden=!on;
- $('rounds').innerHTML=[0,1,8,2,7,3,4,5,6].map(i=>[R[i],i]).map(([r,i])=>`<button data-r="${i}" class="${S.done.includes(i)?'done':''}">${r.t}<small>${S.done.includes(i)?'Played. ':''}${r.d}</small></button>`).join('');
+ $('rounds').innerHTML=[0,1,8,2,7,3,4,5,6].map(i=>[R[i],i]).map(([r,i])=>`<button data-r="${i}" class="${S.done.includes(i)?'done':''}">${r.t}<small>${S.done.includes(i)?'Played. ':''}${S.tv?r.d.replace(' Plays right here, so keep the screen hidden.',''):r.d}</small></button>`).join('');
  if(on){const r=R[S.r],m=S.i>=r.i.length,x=r.i[S.i]||r.i[0];$('card').hidden=m;$('mark').hidden=!m;$('list').innerHTML=r.i.map(y=>`<li><b>${y[1]}</b>${r.k==='real'?y[2]:y[0]}</li>`).join('');$('pos').textContent=m?r.t+': answers':`${r.t}: ${S.i+1} of ${r.i.length}`;$('hint').textContent=r.h;$('q').textContent=x[0];$('a').textContent=x[1];$('n').textContent=x[2]||'';
-  $('ans').firstChild.textContent=r.k==='bid'?'Answers, just for you':'Answer, just for you';$('go').hidden=$('bar').hidden=!r.k;$('open').hidden=$('yt').hidden=$('tv').hidden=r.k!=='real';
+  $('ans').firstChild.textContent=r.k==='bid'?(S.tv?'Answers':'Answers, just for you'):S.tv?'Answer':'Answer, just for you';$('go').hidden=$('bar').hidden=!r.k;$('open').hidden=$('yt').hidden=$('tv').hidden=r.k!=='real';
   if(r.k==='real'){const z=encodeURIComponent(x[1]+' '+x[2].split(/[.,]/)[0]);$('open').href='https://open.spotify.com/search/'+z;$('yt').href='https://www.youtube.com/results?search_query='+z}
   $('prev').disabled=!S.i;$('next').textContent=m||(r.k==='bid'&&S.i===r.i.length-1)?'Finish round':S.i===r.i.length-1?'Mark answers':'Next'}
- drawBid();save()}
+ mode();drawBid();save()}
 function teams(){$('teams').replaceChildren(...S.teams.map((t,i)=>{const d=document.createElement('div');d.className='t';
  d.innerHTML=`<input id="team${i}" maxlength="24" aria-label="Team ${i+1} name"><button class="alt" aria-label="Take a point">−</button><input class="n" type="number" inputmode="numeric" aria-label="Score"><button aria-label="Add a point">+</button>`;
  const[a,m,s,p]=d.children;a.value=t.n;s.value=t.s;s.onfocus=()=>s.select();s.oninput=()=>{t.s=+s.value||0;save()};a.oninput=()=>{t.n=a.value;drawBid();save()};
  const ch=n=>{t.s+=n;s.value=t.s;save()};m.onclick=()=>ch(-1);p.onclick=()=>ch(1);return d}));save()}
-const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='bid'?0:1);stop();S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
-$('rounds').onclick=e=>{const b=e.target.closest('button');if(b){S.r=+b.dataset.r;S.i=0;draw();label();cue();scrollTo(0,0)}};
+const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='bid'?0:1);stop();S.show=false;S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
+$('rounds').onclick=e=>{const b=e.target.closest('button');if(b){S.r=+b.dataset.r;S.i=0;S.show=false;draw();label();cue();scrollTo(0,0)}};
 $('from').oninput=()=>{S.start[V[song()]]=Math.max(0,+$('from').value||0);save()};
 $('swap').onclick=()=>{stop();S.player=onSp()?'youtube':'spotify';save();cue();label()};
 $('back').onclick=()=>{stop();S.r=-1;draw()};
