@@ -62,6 +62,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 .tv.hush #tv::before{content:"No peeking! The song stays hidden until the answer is shown.";font-weight:800}
 .tv.hush #sp-wrap{height:0;overflow:hidden}
 @media(min-width:1000px){.tv main{max-width:1200px}.tv #card{padding:56px}.tv #card h2{font-size:60px}.tv #card,.tv #mark{font-size:26px}.tv #card button{font-size:26px}.tv #ans .big{font-size:52px}.tv #mark ol{columns:2}.tv #mark b{font-size:30px}.tv #mark li{break-inside:avoid}}
+#mark li button{margin-top:8px;font-size:17px;min-height:44px;background:var(--red);color:var(--cream)}#card.only{min-height:0;margin-bottom:16px}#card.only>*:not(#tv){display:none}
 #card .alt{background:var(--red)}
 #play .nav{margin-top:16px}#play .nav button{flex:1 1 130px}
 </style>
@@ -76,7 +77,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 <div><p>Right answers so far</p><div class="step"><button class="alt" data-f="g" data-d="-1" aria-label="One fewer right answer">−</button><output id="bg"></output><button data-f="g" data-d="1" aria-label="One more right answer">+</button></div></div></div>
 <button id="settle"></button></div>
 <button id="reveal">Show answer</button>
-<div id="ans" aria-live="polite"><p>Answer, just for you</p><div class="big" id="a"></div><p id="n"></p></div></div>
+<div id="ans" aria-live="polite"><p>Answer, just for you</p><div class="big" id="a"></div><p id="n"></p><button class="alt" id="full" style="margin-top:12px">Play the whole song</button></div></div>
 <div id="mark" hidden><h2>Swap papers and mark</h2><ol id="list"></ol><p>Type each team's new total below, or tap + for each point.</p></div>
 <div class="row nav"><button class="alt" id="prev">Back</button><button class="alt" id="next" style="background:var(--gold);color:var(--ink)">Next</button></div></main>
 
@@ -141,44 +142,55 @@ let S={tv:false,show:false,bids:{},player:'spotify',r:-1,i:0,done:[],start:{},te
 const K='sproutquiz';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 let ac,out,raf;
-let yt,ytReady=false,sp,spReady=false,spNow='',spPlayed=false,want=false,slow;
+let yt,ytReady=false,sp,spReady=false,spNow='',spPlayed=false,spPaused=true,onReady=null,want=false,slow,full=false,pick=null;
 const say=t=>$('msg').textContent=t;
-const song=()=>S.r>=0&&R[S.r].k==='real'&&R[S.r].i[S.i]?R[S.r].i[S.i][1]:null;
+const song=()=>S.r>=0&&R[S.r].k==='real'?(R[S.r].i[S.i]?R[S.r].i[S.i][1]:pick):null;
 const onSp=()=>S.player==='spotify';
 const from=()=>S.start[V[song()]]||0;
 const script=(id,src,name)=>{if($(id))return;const e=document.createElement('script');e.id=id;e.src=src;e.onerror=()=>{e.remove();say(name+' is blocked or offline here. Try the other player.')};document.head.append(e)};
 const pauseAll=()=>{if(spReady)sp.pause();if(ytReady)yt.pauseVideo()};
 // Music has really started: begin the 8 seconds, then pause
-const started=()=>{if(!song()){pauseAll();return}want=false;clearTimeout(slow);if(!raf)count(8,pauseAll)};
+const started=()=>{if(!song()){pauseAll();return}want=false;clearTimeout(slow);if(full){songs();label();return}if(!raf)count(8,pauseAll)};
+const ended=()=>{if(full&&!want){full=false;songs()}};
+// Whole-song buttons: one on the answer, one per song on the marking list
+const songs=()=>{$('full').textContent=full?'Stop the song':'Play the whole song';document.querySelectorAll('[data-song]').forEach(b=>b.textContent=full&&b.dataset.song===pick?'Stop the song':'Play the whole song')};
 const cue=()=>{want=false;clearTimeout(slow);const n=song();if(!n)return;say('');
  $('sp-wrap').hidden=!onSp();$('yt-wrap').hidden=onSp();$('swap').textContent=onSp()?'Use YouTube instead':'Use Spotify instead';
  if(onSp()){const u='spotify:track:'+SP[n];
   if(!sp){script('spapi','https://open.spotify.com/embed/iframe-api/v1','Spotify');return}
-  if(spReady&&spNow!==u){spNow=u;spPlayed=false;sp.loadUri(u)}}
+  if(spReady&&spNow!==u){spNow=u;spPlayed=false;spPaused=true;sp.loadUri(u)}}
  else{$('from').value=from();
   if(!yt){script('ytapi','https://www.youtube.com/iframe_api','YouTube');return}
   if(ytReady)yt.cueVideoById({videoId:V[n],startSeconds:from()})}};
 window.onSpotifyIframeApiReady=api=>{const u='spotify:track:'+(SP[song()]||SP.Wonderwall);spNow=u;
  api.createController($('sp-box'),{uri:u,width:'100%',height:152},c=>{sp=c;
-  c.addListener('ready',()=>{if(!spReady){spReady=true;cue()}});
-  let paused=true;
+  c.addListener('ready',()=>{if(!spReady){spReady=true;cue()}if(onReady){const f=onReady;onReady=null;f()}});
   c.addListener('playback_update',e=>{const d=e.data;
-   if(d.isPaused||d.isBuffering){paused=true;return}
-   if(!d.position)return;
-   if(paused){paused=false;spPlayed=true;started();
-    if(d.duration&&d.duration<31000)say('Spotify is only giving a 30-second preview, which may not be the start of the song. Log in to Spotify in this browser and reload, or use YouTube.')}})})};
+   if(d.playingURI&&d.playingURI!==spNow)return;
+   if(d.isPaused){spPaused=true;ended();return}
+   if(d.isBuffering||!d.position)return;
+   if(spPaused){spPaused=false;spPlayed=true;started();
+    if(d.duration&&d.duration<31000)say('Spotify is only giving a 30-second preview, not the full song. Log in to Spotify in this browser and reload, or use YouTube.')}})})};
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt-box',{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0},events:{
  onReady:()=>{ytReady=true;cue()},
- onStateChange:e=>{if(e.data===1)started()},
+ onStateChange:e=>{if(e.data===1)started();if(e.data===2||e.data===0)ended()},
  onError:()=>{stop();say('This video will not play here. Try Spotify instead.')}}})};
 const play=()=>{if(!(onSp()?spReady:ytReady)){say('Still loading the player. Try again in a moment.');return}
  say('');want=true;$('go').textContent='Loading...';
  if(onSp())spPlayed?sp.restart():sp.play();else yt.loadVideoById({videoId:V[song()],startSeconds:from()});
- slow=setTimeout(()=>{if(want){want=false;label();say(S.tv&&!S.show?'Not started? Tap Play again, or try the other player.':'Not started? Tap play on the player itself. It still stops after 8 seconds.')}},4000)};
-const stop=()=>{if(raf||want)pauseAll();want=false;clearTimeout(slow);if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
+ clearTimeout(slow);slow=setTimeout(()=>{if(want){want=false;full=false;songs();label();say(document.body.classList.contains('hush')?'Not started? Tap Play again, or try the other player.':'Not started? Tap play on the player itself. It still stops after 8 seconds.')}},4000)};
+const playFull=n=>{const was=full&&(!n||n===pick);stop();if(was)return;
+ const fresh=n&&(n!==pick||(onSp()?!spReady:!ytReady));if(n){pick=n;draw()}
+ const go=()=>{clearTimeout(slow);full=true;songs();play();if(!want){full=false;songs()}};
+ if(!fresh)return go();
+ cue();say('Loading the song...');
+ if(!onSp()&&ytReady)return go();
+ let done=0;const once=()=>{if(!done&&pick===n){done=1;onReady=null;go()}};
+ if(onSp())onReady=()=>setTimeout(once,300);slow=setTimeout(once,3000)};
+const stop=()=>{if(raf||want||full)pauseAll();want=false;full=false;onReady=null;songs();clearTimeout(slow);if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
 const label=()=>{const k=S.r>=0&&R[S.r].k;$('go').textContent=k==='tune'?'Play 8 seconds':k==='real'?'Play 8 seconds':'Start 60 seconds'};
 const beep=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;o.type='square';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)};
-const count=(sec,end)=>{const t0=performance.now();const f=()=>{const p=(performance.now()-t0)/1000/sec;$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf)stop()},600)}};raf=requestAnimationFrame(f)};
+const count=(sec,end)=>{const t0=performance.now();const f=()=>{const p=(performance.now()-t0)/1000/sec;$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf&&!full&&!want)stop()},600)}};raf=requestAnimationFrame(f)};
 const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const hz=n=>440*2**((N[n[0]]+(n[1]==='#'?1:0)+12*(+n.at(-1)+1)-69)/12);
 function tune(v,bpm,str){
@@ -208,7 +220,7 @@ $('bid').onclick=e=>{const x=e.target.closest('.step button');if(!x)return;const
 $('settle').onclick=()=>{const b=bid(),sum=k=>b.add.forEach((v,i)=>{if(S.teams[i])S.teams[i].s+=v*k});
  if(b.add){sum(-1);b.add=null}else{const won=b.g>=b.n;b.add=S.teams.map((t,i)=>(i===b.t)===won?b.n:0);sum(1);stop()}
  teams();drawBid()};
-function mode(){const B=document.body.classList;B.toggle('tv',S.tv);B.toggle('hush',S.tv&&!S.show);
+function mode(){const B=document.body.classList;B.toggle('tv',S.tv);B.toggle('hush',S.tv&&!S.show&&!(S.r>=0&&S.i>=R[S.r].i.length));
  $('tvmode').textContent=S.tv?'TV mode is on. Turn off':'Turn on TV mode';$('tvmode').setAttribute('aria-pressed',S.tv);
  $('intro').textContent=S.tv?'Everyone can watch this screen. Answers stay hidden until you tap Show answer. Teams need paper and a pen.':"For the quizmaster's eyes only. Teams need paper and a pen. Read each question aloud, then use the marking list at the end of each round. Sharing the screen? Turn on TV mode to hide the answers.";
  $('reveal').hidden=!S.tv;$('reveal').textContent=S.show?'Hide answer':'Show answer';$('ans').hidden=S.tv&&!S.show}
@@ -217,7 +229,7 @@ $('reveal').onclick=()=>{S.show=!S.show;mode();save()};
 function draw(){
  const on=S.r>=0;$('home').hidden=on;$('play').hidden=!on;
  $('rounds').innerHTML=[0,1,8,2,7,3,4,5,6].map(i=>[R[i],i]).map(([r,i])=>`<button data-r="${i}" class="${S.done.includes(i)?'done':''}">${r.t}<small>${S.done.includes(i)?'Played. ':''}${S.tv?r.d.replace(' Plays right here, so keep the screen hidden.',''):r.d}</small></button>`).join('');
- if(on){const r=R[S.r],m=S.i>=r.i.length,x=r.i[S.i]||r.i[0];$('card').hidden=m;$('mark').hidden=!m;$('list').innerHTML=r.i.map(y=>`<li><b>${y[1]}</b>${r.k==='real'?y[2]:y[0]}</li>`).join('');$('pos').textContent=m?r.t+': answers':`${r.t}: ${S.i+1} of ${r.i.length}`;$('hint').textContent=r.h;$('q').textContent=x[0];$('a').textContent=x[1];$('n').textContent=x[2]||'';
+ if(on){const r=R[S.r],m=S.i>=r.i.length,x=r.i[S.i]||r.i[0];$('card').hidden=m&&!pick;$('card').classList.toggle('only',m);$('full').hidden=r.k!=='real';$('mark').hidden=!m;$('list').innerHTML=r.i.map(y=>`<li><b>${y[1]}</b>${r.k==='real'?y[2]+`<br><button data-song="${y[1].replace(/"/g,'&quot;')}"></button>`:y[0]}</li>`).join('');songs();$('pos').textContent=m?r.t+': answers':`${r.t}: ${S.i+1} of ${r.i.length}`;$('hint').textContent=r.h;$('q').textContent=x[0];$('a').textContent=x[1];$('n').textContent=x[2]||'';
   $('ans').firstChild.textContent=r.k==='bid'?(S.tv?'Answers':'Answers, just for you'):S.tv?'Answer':'Answer, just for you';$('go').hidden=$('bar').hidden=!r.k;$('open').hidden=$('yt').hidden=$('tv').hidden=r.k!=='real';
   if(r.k==='real'){const z=encodeURIComponent(x[1]+' '+x[2].split(/[.,]/)[0]);$('open').href='https://open.spotify.com/search/'+z;$('yt').href='https://www.youtube.com/results?search_query='+z}
   $('prev').disabled=!S.i;$('next').textContent=m||(r.k==='bid'&&S.i===r.i.length-1)?'Finish round':S.i===r.i.length-1?'Mark answers':'Next'}
@@ -226,11 +238,13 @@ function teams(){$('teams').replaceChildren(...S.teams.map((t,i)=>{const d=docum
  d.innerHTML=`<input id="team${i}" maxlength="24" aria-label="Team ${i+1} name"><button class="alt" aria-label="Take a point">−</button><input class="n" type="number" inputmode="numeric" aria-label="Score"><button aria-label="Add a point">+</button>`;
  const[a,m,s,p]=d.children;a.value=t.n;s.value=t.s;s.onfocus=()=>s.select();s.oninput=()=>{t.s=+s.value||0;save()};a.oninput=()=>{t.n=a.value;drawBid();save()};
  const ch=n=>{t.s+=n;s.value=t.s;save()};m.onclick=()=>ch(-1);p.onclick=()=>ch(1);return d}));save()}
-const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='bid'?0:1);stop();S.show=false;S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
+const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='bid'?0:1);stop();pick=null;S.show=false;S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
 $('rounds').onclick=e=>{const b=e.target.closest('button');if(b){S.r=+b.dataset.r;S.i=0;S.show=false;draw();label();cue();scrollTo(0,0)}};
 $('from').oninput=()=>{S.start[V[song()]]=Math.max(0,+$('from').value||0);save()};
+$('full').onclick=()=>playFull();
+$('list').onclick=e=>{const b=e.target.closest('[data-song]');if(b)playFull(b.dataset.song)};
 $('swap').onclick=()=>{stop();S.player=onSp()?'youtube':'spotify';save();cue();label()};
-$('back').onclick=()=>{stop();S.r=-1;draw()};
+$('back').onclick=()=>{stop();pick=null;S.r=-1;draw()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real')play();else count(60,beep)};
 $('add').onclick=()=>{if(S.teams.length<8){S.teams.push({n:'Team '+(S.teams.length+1),s:0});teams();drawBid()}};
