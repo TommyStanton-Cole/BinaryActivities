@@ -52,7 +52,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 #ans{background:var(--gold);border-radius:16px;padding:16px 20px}#ans .big{font-size:clamp(24px,5vw,36px)}
 #bar{height:16px;border-radius:8px;background:#ecd6c4;overflow:hidden}#fill{height:100%;width:0;background:var(--red)}
 #mark{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(20px,4vw,40px)}#mark ol{padding-left:28px;margin:16px 0}#mark li{padding:8px 0}#mark b{font:400 23px/1.15 "Lilita One",Impact,sans-serif;display:block}
-#tv{display:grid;gap:12px}#tv iframe{display:block;width:100%;max-width:420px;aspect-ratio:16/9;height:auto;min-height:200px;border:0;border-radius:12px}#tv input{display:block;margin-top:6px;width:110px;min-height:44px;font:800 18px Nunito,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}#msg:empty{display:none}
+#tv{display:grid;gap:12px}#sp-wrap iframe{display:block;width:100%;border:0}#yt-wrap{display:grid;gap:12px}#swap{justify-self:start;font-size:16px;min-height:44px}#yt-wrap iframe{display:block;width:100%;max-width:420px;aspect-ratio:16/9;height:auto;min-height:200px;border:0;border-radius:12px}#tv input{display:block;margin-top:6px;width:110px;min-height:44px;font:800 18px Nunito,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}#msg:empty{display:none}
 #card .alt{background:var(--red)}
 #play .nav{margin-top:16px}#play .nav button{flex:1 1 130px}
 </style>
@@ -60,7 +60,7 @@ main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
 <div class="row top"><button class="alt" id="back">All rounds</button><strong id="pos"></strong></div>
 <div id="card"><p id="hint"></p><h2 id="q"></h2>
 <div class="row"><button id="go"></button><a class="link" id="open" target="_blank" rel="noopener">Open in Spotify</a><a class="link" id="yt" target="_blank" rel="noopener">Open in YouTube</a></div>
-<div id="tv"><div id="yt-box"></div><label for="from">Start this many seconds in (skips any extra bit before the music)<input id="from" type="number" min="0" step="0.5" inputmode="decimal"></label><p id="msg" role="status"></p></div>
+<div id="tv"><div id="sp-wrap"><div id="sp-box"></div></div><div id="yt-wrap"><div id="yt-box"></div><label for="from">Start this many seconds in (skips any extra bit before the music)<input id="from" type="number" min="0" step="0.5" inputmode="decimal"></label></div><p id="msg" role="status"></p><button class="alt" id="swap"></button></div>
 <div id="bar"><div id="fill"></div></div>
 <div id="ans" aria-live="polite"><p>Answer, just for you</p><div class="big" id="a"></div><p id="n"></p></div></div>
 <div id="mark" hidden><h2>Swap papers and mark</h2><ol id="list"></ol><p>Type each team's new total below, or tap + for each point.</p></div>
@@ -122,21 +122,47 @@ const R=[
 ['Song one','Wonderwall','Oasis, 1995'],['Song two','...Baby One More Time','Britney Spears, 1998'],['Song three','Smells Like Teen Spirit','Nirvana, 1991'],['Song four','Bitter Sweet Symphony','The Verve, 1997'],['Song five','Barbie Girl','Aqua, 1997'],['Song six','Rhythm Is a Dancer','Snap!, 1992'],['Song seven','Song 2','Blur, 1997. Bonus point for a well-timed "woo-hoo".'],['Song eight','Blue (Da Ba Dee)','Eiffel 65, 1998'],['Song nine','No Limit','2 Unlimited, 1993'],['Song ten',"Livin' la Vida Loca",'Ricky Martin, 1999']]}];
 // Official (or verified channel) YouTube video for each real song
 const V={"Mr Brightside": "gGdGFtwCNBE", "Eye of the Tiger": "btPJPFnesV4", "Billie Jean": "Zi_XLOBDo_Y", "Under Pressure": "a01QQZyl-_I", "Africa": "FTQbiNvZqaY", "Seven Nation Army": "0J2QdDbelmY", "Wannabe": "gJLIiF15wjQ", "Don't Stop Me Now": "HgzGwKwLmgM", "Last Christmas": "E8gmARGvPlI", "Driving Home for Christmas": "DrOAoNPdBb4", "Wonderwall": "bx1Bh8ZvH84", "...Baby One More Time": "C-u5WLJ9Yk4", "Smells Like Teen Spirit": "hTWKbfoikeg", "Bitter Sweet Symphony": "1lyu1KKwC74", "Barbie Girl": "ZyhrYis509A", "Rhythm Is a Dancer": "JYIaWeVL1JM", "Song 2": "SSbBvKaM6sk", "Blue (Da Ba Dee)": "68ugkg9RePc", "No Limit": "7kmEEkECFQw", "Livin' la Vida Loca": "p47fEXGabaY"};
-let S={r:-1,i:0,done:[],start:{},teams:[{n:'Team Sprout',s:0},{n:'Team Gravy',s:0}]};
+// Spotify track for each real song
+const SP={"Mr Brightside": "3n3Ppam7vgaVa1iaRUc9Lp", "Eye of the Tiger": "2KH16WveTQWT6KOG9Rg6e2", "Billie Jean": "7J1uxwnxfQLu4APicE5Rnj", "Under Pressure": "2fuCquhmrzHpu5xcA1ci9x", "Africa": "2374M0fQpWi3dLnB54qaLX", "Seven Nation Army": "3dPQuX8Gs42Y7b454ybpMR", "Wannabe": "1Je1IMUlBXcx1Fz0WE7oPT", "Don't Stop Me Now": "7hQJA50XrCWABAu5v6QZ4i", "Last Christmas": "2FRnf9qhLbvw8fu4IBXx78", "Driving Home for Christmas": "3Z3QhZAZpqwZa1phsbQ3JZ", "Wonderwall": "1qPbGZqppFwLwcBC1JQ6Vr", "...Baby One More Time": "3MjUtNVVq3C8Fn0MP3zhXa", "Smells Like Teen Spirit": "4CeeEOM32jQcH3eN9Q2dGj", "Bitter Sweet Symphony": "57iDDD9N9tTWe75x6qhStw", "Barbie Girl": "5ZrDlcxIDZyjOzHdYW1ydr", "Rhythm Is a Dancer": "5mFQCdbvuzVATC7tP7XsPp", "Song 2": "3GfOAdcoc3X5GPiiXmpBjK", "Blue (Da Ba Dee)": "2yAVzRiEQooPEJ9SYx11L3", "No Limit": "1hGvGM76KOX6tpAyaHB0au", "Livin' la Vida Loca": "0Ph6L4l8dYUuXFmb71Ajnd"};
+let S={player:'spotify',r:-1,i:0,done:[],start:{},teams:[{n:'Team Sprout',s:0},{n:'Team Gravy',s:0}]};
 const K='sproutquiz';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 let ac,out,raf;
-let pl,ready=false,want=false;
-const vid=()=>S.r>=0&&R[S.r].k==='real'&&R[S.r].i[S.i]?V[R[S.r].i[S.i][1]]:null;
-const from=()=>S.start[vid()]||0;
-const cue=()=>{want=false;const v=vid();if(!v)return;$('msg').textContent='';$('from').value=from();
- if(!window.YT&&!$('ytapi')){const e=document.createElement('script');e.id='ytapi';e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{e.remove();$('msg').textContent='YouTube is blocked or offline here. Use the Spotify button instead.'};document.head.append(e);return}
- if(ready)pl.cueVideoById({videoId:v,startSeconds:from()})};
-window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('yt-box',{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0},events:{
- onReady:()=>{ready=true;cue()},
- onStateChange:e=>{if(e.data===1){if(!vid()){pl.pauseVideo();return}want=false;if(!raf)count(8,()=>pl.pauseVideo())}},
- onError:()=>{want=false;stop();$('msg').textContent='This video will not play here. Use one of the buttons above instead.'}}})};
-const stop=()=>{if(ready&&(raf||want))pl.pauseVideo();want=false;if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
+let yt,ytReady=false,sp,spReady=false,spNow='',spPlayed=false,want=false,slow;
+const say=t=>$('msg').textContent=t;
+const song=()=>S.r>=0&&R[S.r].k==='real'&&R[S.r].i[S.i]?R[S.r].i[S.i][1]:null;
+const onSp=()=>S.player==='spotify';
+const from=()=>S.start[V[song()]]||0;
+const script=(id,src,name)=>{if($(id))return;const e=document.createElement('script');e.id=id;e.src=src;e.onerror=()=>{e.remove();say(name+' is blocked or offline here. Try the other player.')};document.head.append(e)};
+const pauseAll=()=>{if(spReady)sp.pause();if(ytReady)yt.pauseVideo()};
+// Music has really started: begin the 8 seconds, then pause
+const started=()=>{if(!song()){pauseAll();return}want=false;clearTimeout(slow);if(!raf)count(8,pauseAll)};
+const cue=()=>{want=false;clearTimeout(slow);const n=song();if(!n)return;say('');
+ $('sp-wrap').hidden=!onSp();$('yt-wrap').hidden=onSp();$('swap').textContent=onSp()?'Use YouTube instead':'Use Spotify instead';
+ if(onSp()){const u='spotify:track:'+SP[n];
+  if(!sp){script('spapi','https://open.spotify.com/embed/iframe-api/v1','Spotify');return}
+  if(spReady&&spNow!==u){spNow=u;spPlayed=false;sp.loadUri(u)}}
+ else{$('from').value=from();
+  if(!yt){script('ytapi','https://www.youtube.com/iframe_api','YouTube');return}
+  if(ytReady)yt.cueVideoById({videoId:V[n],startSeconds:from()})}};
+window.onSpotifyIframeApiReady=api=>{const u='spotify:track:'+(SP[song()]||SP.Wonderwall);spNow=u;
+ api.createController($('sp-box'),{uri:u,width:'100%',height:152},c=>{sp=c;
+  c.addListener('ready',()=>{if(!spReady){spReady=true;cue()}});
+  let paused=true;
+  c.addListener('playback_update',e=>{const d=e.data;
+   if(d.isPaused||d.isBuffering){paused=true;return}
+   if(!d.position)return;
+   if(paused){paused=false;spPlayed=true;started();
+    if(d.duration&&d.duration<31000)say('Spotify is only giving a 30-second preview, which may not be the start of the song. Log in to Spotify in this browser and reload, or use YouTube.')}})})};
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt-box',{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0},events:{
+ onReady:()=>{ytReady=true;cue()},
+ onStateChange:e=>{if(e.data===1)started()},
+ onError:()=>{stop();say('This video will not play here. Try Spotify instead.')}}})};
+const play=()=>{if(!(onSp()?spReady:ytReady)){say('Still loading the player. Try again in a moment.');return}
+ say('');want=true;$('go').textContent='Loading...';
+ if(onSp())spPlayed?sp.restart():sp.play();else yt.loadVideoById({videoId:V[song()],startSeconds:from()});
+ slow=setTimeout(()=>{if(want){want=false;label();say('Not started? Tap play on the player itself. It still stops after 8 seconds.')}},4000)};
+const stop=()=>{if(raf||want)pauseAll();want=false;clearTimeout(slow);if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
 const label=()=>{const k=S.r>=0&&R[S.r].k;$('go').textContent=k==='tune'?'Play 8 seconds':k==='real'?'Play 8 seconds':'Start 30 seconds'};
 const beep=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;o.type='square';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)};
 const count=(sec,end)=>{const t0=performance.now();const f=()=>{const p=(performance.now()-t0)/1000/sec;$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf)stop()},600)}};raf=requestAnimationFrame(f)};
@@ -170,10 +196,11 @@ function teams(){$('teams').replaceChildren(...S.teams.map((t,i)=>{const d=docum
  const ch=n=>{t.s+=n;s.value=t.s;save()};m.onclick=()=>ch(-1);p.onclick=()=>ch(1);return d}));save()}
 const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='dare'?0:1);stop();S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
 $('rounds').onclick=e=>{const b=e.target.closest('button');if(b){S.r=+b.dataset.r;S.i=0;draw();label();cue();scrollTo(0,0)}};
-$('from').oninput=()=>{S.start[vid()]=Math.max(0,+$('from').value||0);save()};
+$('from').oninput=()=>{S.start[V[song()]]=Math.max(0,+$('from').value||0);save()};
+$('swap').onclick=()=>{stop();S.player=onSp()?'youtube':'spotify';save();cue();label()};
 $('back').onclick=()=>{stop();S.r=-1;draw()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real'){if(!ready){$('msg').textContent='Still loading the player. Try again in a moment.';return}$('msg').textContent='';want=true;$('go').textContent='Loading...';pl.loadVideoById({videoId:vid(),startSeconds:from()})}else count(30,beep)};
+$('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real')play();else count(30,beep)};
 $('add').onclick=()=>{if(S.teams.length<8){S.teams.push({n:'Team '+(S.teams.length+1),s:0});teams()}};
 $('del').onclick=()=>{if(S.teams.length>1){S.teams.pop();teams()}};
 let arm=0;$('zero').onclick=()=>{if(!arm){arm=1;$('zero').textContent='Tap again to reset';setTimeout(()=>{arm=0;$('zero').textContent='Reset scores'},2500)}else{S.teams.forEach(t=>t.s=0);S.done=[];teams();draw()}};
