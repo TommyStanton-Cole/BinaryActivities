@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>The Sprout Quiz</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" type="image/x-icon" href="icon.ico">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--red:#b0123c;--deep:#7d0829;--cream:#fff5e4;--gold:#ffc928;--ink:#3a0615}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--red);color:var(--cream);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:190px}
+h1,h2,.big,button,.link{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08}
+h1{font-size:clamp(40px,9vw,64px);margin:0}h2{font-size:clamp(26px,5.5vw,42px);margin:0;text-wrap:balance}
+p{margin:0;max-width:60ch}
+button,.link{font-size:19px;min-height:48px;padding:10px 20px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.alt{background:var(--deep);color:var(--cream)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+main{max-width:980px;margin:auto;padding:20px max(16px,4vw)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero svg{width:100%;max-height:380px}.hero p{margin-top:12px}
+#crown{animation:tip 3s ease-in-out infinite;transform-origin:200px 130px}@keyframes tip{50%{transform:rotate(-5deg)}}
+#rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:22px}
+#rounds button{display:block;text-align:left;background:var(--cream);padding:16px 18px;font-size:22px}
+#rounds small{display:block;font:600 15px/1.4 Nunito,sans-serif;margin-top:5px}
+#rounds .done{background:#e9a9b5}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:230px;order:-1}}
+</style>
+<main id="home">
+<section class="hero"><div><h1>The Sprout Quiz</h1><p>For the quizmaster's eyes only. Teams need paper and a pen. Read each question aloud, then use the marking list at the end of each round.</p></div>
+<svg viewBox="0 0 400 380" role="img" aria-label="A smug sprout wearing a paper crown">
+<ellipse cx="200" cy="355" rx="130" ry="14" fill="#7d0829"/>
+<circle cx="200" cy="225" r="130" fill="#7fb13b"/>
+<path d="M200 95A130 130 0 0 1 200 355C285 320 300 150 200 95Z" fill="#5f9029"/>
+<path d="M75 190C120 210 165 270 172 352A130 130 0 0 1 75 190ZM325 190C280 210 240 270 230 352A130 130 0 0 0 325 190Z" fill="#a5cf57"/>
+<path d="M85 205C125 235 150 285 160 340M315 205C278 235 252 285 242 340" fill="none" stroke="#d9efa0" stroke-width="5" stroke-linecap="round"/>
+<circle cx="160" cy="205" r="27" fill="#fff"/><circle cx="240" cy="205" r="27" fill="#fff"/>
+<circle cx="168" cy="209" r="12" fill="#3a0615"/><circle cx="248" cy="209" r="12" fill="#3a0615"/>
+<path d="M131 196Q160 172 189 200M211 184Q240 160 268 184" fill="none" stroke="#3f6618" stroke-width="9" stroke-linecap="round"/>
+<path d="M165 258Q208 292 244 248" fill="none" stroke="#3a0615" stroke-width="8" stroke-linecap="round"/>
+<g id="crown"><path d="M100 148 88 50 135 92 160 28 200 84 240 28 265 92 312 50 300 148Q200 112 100 148Z" fill="#ffc928"/><path d="M200 84 240 28 265 92 312 50 300 148Q255 130 200 130Z" fill="#eea80c"/></g></svg></section>
+<div id="rounds"></div></main>
+
+<style>
+#play .top{justify-content:space-between;margin-bottom:18px}
+#card{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(22px,5vw,48px);display:grid;gap:20px;min-height:300px;align-content:center}
+#ans{background:var(--gold);border-radius:16px;padding:16px 20px}#ans .big{font-size:clamp(24px,5vw,36px)}
+#bar{height:16px;border-radius:8px;background:#ecd6c4;overflow:hidden}#fill{height:100%;width:0;background:var(--red)}
+#mark{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(20px,4vw,40px)}#mark ol{padding-left:28px;margin:16px 0}#mark li{padding:8px 0}#mark b{font:400 23px/1.15 "Lilita One",Impact,sans-serif;display:block}
+#tv{display:grid;gap:12px}#tv iframe{display:block;width:100%;max-width:420px;aspect-ratio:16/9;height:auto;min-height:200px;border:0;border-radius:12px}#tv input{display:block;margin-top:6px;width:110px;min-height:44px;font:800 18px Nunito,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}#msg:empty{display:none}
+#card .alt{background:var(--red)}
+#play .nav{margin-top:16px}#play .nav button{flex:1 1 130px}
+</style>
+<main id="play" hidden>
+<div class="row top"><button class="alt" id="back">All rounds</button><strong id="pos"></strong></div>
+<div id="card"><p id="hint"></p><h2 id="q"></h2>
+<div class="row"><button id="go"></button><a class="link" id="open" target="_blank" rel="noopener">Open in Spotify</a><a class="link" id="yt" target="_blank" rel="noopener">Open in YouTube</a></div>
+<div id="tv"><div id="yt-box"></div><label for="from">Start this many seconds in (skips any extra bit before the music)<input id="from" type="number" min="0" step="0.5" inputmode="decimal"></label><p id="msg" role="status"></p></div>
+<div id="bar"><div id="fill"></div></div>
+<div id="ans" aria-live="polite"><p>Answer, just for you</p><div class="big" id="a"></div><p id="n"></p></div></div>
+<div id="mark" hidden><h2>Swap papers and mark</h2><ol id="list"></ol><p>Type each team's new total below, or tap + for each point.</p></div>
+<div class="row nav"><button class="alt" id="prev">Back</button><button class="alt" id="next" style="background:var(--gold);color:var(--ink)">Next</button></div></main>
+
+<style>
+#score{position:fixed;inset:auto 0 0;background:var(--deep);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));max-height:180px;overflow:auto}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;max-width:980px;margin:auto}
+.t{display:flex;align-items:center;gap:6px}.t input{flex:1;font:800 16px Nunito,sans-serif;min-height:44px;background:var(--red);color:var(--cream);border:0;border-radius:10px;padding:0 10px}
+.t button{min-height:44px;width:44px;padding:0;flex:none}.t .n{flex:0 0 64px;text-align:center;font-size:20px;padding:0;appearance:textfield}.t .n::-webkit-inner-spin-button{display:none}
+#ctl{max-width:980px;margin:8px auto 0;gap:8px}#ctl button{font-size:16px;min-height:44px;background:var(--red);padding:6px 14px}
+</style>
+<footer id="score"><div id="teams"></div><div class="row" id="ctl"><button class="alt" id="add">Add team</button><button class="alt" id="del">Remove last</button><button class="alt" id="zero">Reset scores</button></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+// Tunes: "note:beats", all long out of copyright
+const R=[
+{t:'Dodgy keyboard intros',d:'8 seconds of a famous tune on a terrible instrument. Name it.',k:'tune',h:'Name that tune',i:[
+['Played on a kazoo','What Shall We Do with the Drunken Sailor?','A sea shanty. Accept "Drunken Sailor".','kazoo',125,'A4:.5 A4:.25 A4:.25 A4:.5 A4:.25 A4:.25 A4:.5 D4:.5 F4:.5 A4:.5 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 C4:.5 E4:.5 G4:.5 A4:.5 A4:.25 A4:.25 A4:.5 A4:.25 A4:.25 A4:.5 B4:.5 C5:.5 D5:.5 C5:.5 A4:.5 G4:.5 E4:.5 D4:1 D4:1'],
+['Performed by a cat in a horned helmet','Ride of the Valkyries','Wagner. Accept "the helicopter one from Apocalypse Now".','cat',140,'F#4:.5 B4:.75 F#4:.25 B4:.5 D5:1.5 B4:1.5 D5:.75 B4:.25 D5:.5 F#5:1.5 D5:1.5 F#5:.75 D5:.25 F#5:.5 A5:1.5 A4:1.5 D5:.75 A4:.25 D5:.5 F#5:3'],
+['Played on a very small robot','Für Elise','Beethoven. Also every ice cream van and hold line.','robot',75,'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 G#4:.25 B4:.25 C5:.75 E4:.25 E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:1'],
+['Performed by a tuba after lunch','In the Hall of the Mountain King','Grieg. "The Alton Towers one" is fine.','tuba',150,'B2:.5 C#3:.5 D3:.5 E3:.5 F#3:.5 D3:.5 F#3:1 F3:.5 C#3:.5 F3:1 E3:.5 C3:.5 E3:1 B2:.5 C#3:.5 D3:.5 E3:.5 F#3:.5 D3:.5 F#3:.5 B3:.5 A3:.5 F#3:.5 D3:.5 F#3:.5 A3:2'],
+['Performed by an energetic cat','The Can-Can','Offenbach. Bonus point for high kicks.','cat',190,'C4:2 D4:.5 F4:.5 E4:.5 D4:.5 G4:1 G4:1 G4:.5 A4:.5 E4:.5 F4:.5 D4:1 D4:1 D4:.5 F4:.5 E4:.5 D4:.5 C4:.5 C5:.5 B4:.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 C4:2'],
+['Played on a kazoo, at the altar','Here Comes the Bride','Properly the Bridal Chorus, by Wagner.','kazoo',105,'C4:1 F4:.75 F4:.25 F4:2 C4:1 G4:.75 E4:.25 F4:2 C4:1 F4:.75 A#4:.25 A#4:1 A4:.75 G4:.25 F4:1'],
+['Played on a robot. Careful, there is a trick','Twinkle Twinkle Little Star','Also accept Baa Baa Black Sheep or the Alphabet Song. Same tune!','robot',120,'C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 F5:1 F5:1 E5:1 E5:1 D5:1 D5:1 C5:2'],
+['Performed by a festive tuba','Jingle Bells','','tuba',190,'E3:1 E3:1 E3:2 E3:1 E3:1 E3:2 E3:1 G3:1 C3:1.5 D3:.5 E3:4 F3:1 F3:1 F3:1.5 F3:.5 F3:1 E3:1 E3:1 E3:.5 E3:.5'],
+['Sung by a cat in a cardigan','Deck the Halls','Bonus point for a full round of fa-la-las.','cat',160,'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2'],
+['Played on a kazoo, demanding pudding','We Wish You a Merry Christmas','','kazoo',160,'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1']]},
+{t:'Real 8-second intros',d:'The actual records. Plays right here, so keep the screen hidden.',k:'real',h:'Tap play and it stops itself after 8 seconds.',i:[
+['Song one','Mr Brightside','The Killers'],['Song two','Eye of the Tiger','Survivor. Bonus point for shadow boxing.'],['Song three','Billie Jean','Michael Jackson'],['Song four','Under Pressure','Queen and David Bowie. Shouting "Ice Ice Baby" loses a point.'],['Song five','Africa','Toto'],['Song six','Seven Nation Army','The White Stripes'],['Song seven','Wannabe','Spice Girls'],["Song eight","Don't Stop Me Now",'Queen'],['Song nine','Last Christmas','Wham!'],['Song ten','Driving Home for Christmas','Chris Rea']]},
+{t:'Badly explained films',d:'Technically accurate. Completely unhelpful.',h:'Name the film',i:[
+['Parents forget a child. He responds by nearly finishing off two burglars.','Home Alone'],
+['A grumpy homeowner goes on a long journey to settle a planning dispute.','Shrek'],
+['A small man takes three very long films to return some jewellery.','The Lord of the Rings'],
+['A pensioner avoids the care home by means of balloons.','Up'],
+['A new theme park does not pass its safety inspection.','Jurassic Park'],
+['Man dances with a woman all night, then can only identify her by shoe size.','Cinderella'],
+['An anxious dad crosses an ocean with someone who keeps forgetting why.','Finding Nemo'],
+['A London family finds a bear at a railway station and just takes him home.','Paddington']]},
+{t:'Songs by a solicitor',d:'Hit songs, summarised by somebody with no joy left.',h:'Name the song',i:[
+['My client confessed a serious offence to his mother. Proceedings then became operatic.','Bohemian Rhapsody','Queen'],
+['My client donated an organ on 25 December. The recipient disposed of it the next day.','Last Christmas','Wham!'],
+['A former partner re-entered the property. My client regrets not changing the lock.','I Will Survive','Gloria Gaynor'],
+['Applicants for the relationship must first be approved by a panel of friends.','Wannabe','Spice Girls'],
+['My client lists several undertakings, including not to desert anybody.','Never Gonna Give You Up','Rick Astley. You have all been Rickrolled.'],
+['My client proposes a 1,000-mile walk, in two halves, in order to fall over at a door.',"I'm Gonna Be (500 Miles)",'The Proclaimers'],
+['A seventeen-year-old attended a disco and was awarded a royal title.','Dancing Queen','ABBA'],
+['Young men are advised of affordable accommodation, with accompanying arm signals.','Y.M.C.A.','Village People. Arms or no points.']]},
+{t:'Real village or rubbish?',d:'Britain has some explaining to do.',h:'Real place, or did we make it up?',i:[
+['Great Snoring','Real','Norfolk. There is a Little Snoring too.'],['Upper Trousering','Rubbish','But we would move there.'],['Nether Wallop','Real','Hampshire'],['Pity Me','Real','County Durham'],['Much Nibbling','Rubbish','Although it describes today rather well.'],['Barton in the Beans','Real','Leicestershire'],['Little Grumbling-on-Sea','Rubbish',''],['Wetwang','Real','East Yorkshire']]},
+{t:'True or total rubbish',d:'Facts your uncle would insist on.',h:'True or rubbish?',i:[
+['Wombats do cube-shaped poos.','True','Nature is wonderful.'],['Eating a mince pie on Christmas Day is illegal in England.','Rubbish','A popular myth. Carry on.'],["Scotland's national animal is the unicorn.",'True',''],['A goldfish has a three-second memory.','Rubbish','They can remember things for months.'],['A day on Venus is longer than its year.','True','It spins incredibly slowly.'],['You can see the Great Wall of China from the Moon.','Rubbish',''],['Botanically, a banana is a berry but a strawberry is not.','True',''],['A group of flamingos is called a flamboyance.','True','']]},
+{t:'Nearest number wins',d:'Every team writes a number for each. Closest takes the point.',h:'Write it down. Closest wins.',i:[
+['How many spots are there on a pair of dice?','42','21 on each'],['How many keys are on a standard piano?','88',''],['How many bones are in an adult human body?','206',''],['In total, how many gifts are given in The Twelve Days of Christmas?','364','Counting every repeat, one short of a year.'],['How many minutes are there in a day?','1,440',''],['How tall is Mount Everest, in metres?','8,849 m',''],['In what year was the first text message sent?','1992','It said "Merry Christmas".'],['How far away is the Moon on average, in miles?','About 239,000','Roughly 384,000 km']]},
+{t:'Thirty seconds of shame',d:'One player per team. Everyone else is the judge.',k:'dare',h:'One player from each team takes a turn. Best one wins the point.',i:[
+['Unwrap an awful present and pretend to love it.','Judge on the eyes','They always give it away.'],['Name as many cheeses as you can.','Most cheeses wins','"Grated" is not a cheese.'],['Draw a reindeer with your eyes shut.','Best reindeer wins','Or whichever one still has a head.'],['Commentate on someone in the room as if they were wildlife.','Biggest laugh wins',''],['Speak passionately in favour of sprouts. No "um", no "er".','Longest without a slip wins',''],['Order a takeaway in the poshest voice you can manage.','Poshest wins',''],['Hum a song until your team gets it. Then do another.','Most songs guessed wins',''],['Do an impression of someone in this room.','Fastest correct guess wins','Apologise afterwards.']]},
+{t:'90s intros',d:'Real 90s hits, 8 seconds each. Plays right here, so keep the screen hidden.',k:'real',h:'Tap play and it stops itself after 8 seconds.',i:[
+['Song one','Wonderwall','Oasis, 1995'],['Song two','...Baby One More Time','Britney Spears, 1998'],['Song three','Smells Like Teen Spirit','Nirvana, 1991'],['Song four','Bitter Sweet Symphony','The Verve, 1997'],['Song five','Barbie Girl','Aqua, 1997'],['Song six','Rhythm Is a Dancer','Snap!, 1992'],['Song seven','Song 2','Blur, 1997. Bonus point for a well-timed "woo-hoo".'],['Song eight','Blue (Da Ba Dee)','Eiffel 65, 1998'],['Song nine','No Limit','2 Unlimited, 1993'],['Song ten',"Livin' la Vida Loca",'Ricky Martin, 1999']]}];
+// Official (or verified channel) YouTube video for each real song
+const V={"Mr Brightside": "gGdGFtwCNBE", "Eye of the Tiger": "btPJPFnesV4", "Billie Jean": "Zi_XLOBDo_Y", "Under Pressure": "a01QQZyl-_I", "Africa": "FTQbiNvZqaY", "Seven Nation Army": "0J2QdDbelmY", "Wannabe": "gJLIiF15wjQ", "Don't Stop Me Now": "HgzGwKwLmgM", "Last Christmas": "E8gmARGvPlI", "Driving Home for Christmas": "DrOAoNPdBb4", "Wonderwall": "bx1Bh8ZvH84", "...Baby One More Time": "C-u5WLJ9Yk4", "Smells Like Teen Spirit": "hTWKbfoikeg", "Bitter Sweet Symphony": "1lyu1KKwC74", "Barbie Girl": "ZyhrYis509A", "Rhythm Is a Dancer": "JYIaWeVL1JM", "Song 2": "SSbBvKaM6sk", "Blue (Da Ba Dee)": "68ugkg9RePc", "No Limit": "7kmEEkECFQw", "Livin' la Vida Loca": "p47fEXGabaY"};
+let S={r:-1,i:0,done:[],start:{},teams:[{n:'Team Sprout',s:0},{n:'Team Gravy',s:0}]};
+const K='sproutquiz';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let ac,out,raf;
+let pl,ready=false,want=false;
+const vid=()=>S.r>=0&&R[S.r].k==='real'&&R[S.r].i[S.i]?V[R[S.r].i[S.i][1]]:null;
+const from=()=>S.start[vid()]||0;
+const cue=()=>{want=false;const v=vid();if(!v)return;$('msg').textContent='';$('from').value=from();
+ if(!window.YT&&!$('ytapi')){const e=document.createElement('script');e.id='ytapi';e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{e.remove();$('msg').textContent='YouTube is blocked or offline here. Use the Spotify button instead.'};document.head.append(e);return}
+ if(ready)pl.cueVideoById({videoId:v,startSeconds:from()})};
+window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('yt-box',{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0},events:{
+ onReady:()=>{ready=true;cue()},
+ onStateChange:e=>{if(e.data===1){if(!vid()){pl.pauseVideo();return}want=false;if(!raf)count(8,()=>pl.pauseVideo())}},
+ onError:()=>{want=false;stop();$('msg').textContent='This video will not play here. Use one of the buttons above instead.'}}})};
+const stop=()=>{if(ready&&(raf||want))pl.pauseVideo();want=false;if(out){out.disconnect();out=null}cancelAnimationFrame(raf);raf=0;$('fill').style.width=0;label()};
+const label=()=>{const k=S.r>=0&&R[S.r].k;$('go').textContent=k==='tune'?'Play 8 seconds':k==='real'?'Play 8 seconds':'Start 30 seconds'};
+const beep=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;o.type='square';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.5)};
+const count=(sec,end)=>{const t0=performance.now();const f=()=>{const p=(performance.now()-t0)/1000/sec;$('fill').style.width=Math.min(100,p*100)+'%';$('go').textContent=p<1?'Stop ('+Math.ceil(sec-p*sec)+')':'Again';if(p<1)raf=requestAnimationFrame(f);else{raf=0;end&&end();setTimeout(()=>{if(!raf)stop()},600)}};raf=requestAnimationFrame(f)};
+const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=n=>440*2**((N[n[0]]+(n[1]==='#'?1:0)+12*(+n.at(-1)+1)-69)/12);
+function tune(v,bpm,str){
+ ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();
+ out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);
+ let t=ac.currentTime+.08;const end=t+8;
+ for(const x of str.split(' ')){const[n,b]=x.split(':'),len=b*60/bpm;if(t>=end-.05)break;
+  const d=Math.min(len*.92,end-t),f=hz(n),o=ac.createOscillator(),g=ac.createGain(),q=ac.createBiquadFilter();
+  o.type={kazoo:'sawtooth',cat:'sawtooth',robot:'square',tuba:'sawtooth'}[v];o.frequency.setValueAtTime(f,t);
+  if(v==='kazoo'){q.type='bandpass';q.frequency.value=1100;q.Q.value=.8;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=28;lg.gain.value=f*.02;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+d)}
+  else if(v==='cat'){q.type='bandpass';q.Q.value=3;q.frequency.setValueAtTime(600,t);q.frequency.linearRampToValueAtTime(2100,t+d*.35);q.frequency.linearRampToValueAtTime(700,t+d);o.frequency.setValueAtTime(f*.9,t);o.frequency.linearRampToValueAtTime(f,t+Math.min(.06,d/3));o.frequency.setValueAtTime(f,t+d*.8);o.frequency.linearRampToValueAtTime(f*.94,t+d)}
+  else{q.type='lowpass';q.frequency.value=v==='tuba'?750:2600}
+  const pk={kazoo:.9,cat:1,robot:.22,tuba:.75}[v];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.02);g.gain.setValueAtTime(pk*.8,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(q).connect(g).connect(out);o.start(t);o.stop(t+d+.02);t+=len}
+ count(8)}
+function draw(){
+ const on=S.r>=0;$('home').hidden=on;$('play').hidden=!on;
+ $('rounds').innerHTML=[0,1,8,2,3,4,5,6,7].map(i=>[R[i],i]).map(([r,i])=>`<button data-r="${i}" class="${S.done.includes(i)?'done':''}">${r.t}<small>${S.done.includes(i)?'Played. ':''}${r.d}</small></button>`).join('');
+ if(on){const r=R[S.r],m=S.i>=r.i.length,x=r.i[S.i]||r.i[0];$('card').hidden=m;$('mark').hidden=!m;$('list').innerHTML=r.i.map(y=>`<li><b>${y[1]}</b>${r.k==='real'?y[2]:y[0]}</li>`).join('');$('pos').textContent=m?r.t+': answers':`${r.t}: ${S.i+1} of ${r.i.length}`;$('hint').textContent=r.h;$('q').textContent=x[0];$('a').textContent=x[1];$('n').textContent=x[2]||'';
+  $('ans').firstChild.textContent=r.k==='dare'?'How to judge':'Answer, just for you';$('go').hidden=$('bar').hidden=!r.k;$('open').hidden=$('yt').hidden=$('tv').hidden=r.k!=='real';
+  if(r.k==='real'){const z=encodeURIComponent(x[1]+' '+x[2].split(/[.,]/)[0]);$('open').href='https://open.spotify.com/search/'+z;$('yt').href='https://www.youtube.com/results?search_query='+z}
+  $('prev').disabled=!S.i;$('next').textContent=m||(r.k==='dare'&&S.i===r.i.length-1)?'Finish round':S.i===r.i.length-1?'Mark answers':'Next'}
+ save()}
+function teams(){$('teams').replaceChildren(...S.teams.map((t,i)=>{const d=document.createElement('div');d.className='t';
+ d.innerHTML=`<input id="team${i}" maxlength="24" aria-label="Team ${i+1} name"><button class="alt" aria-label="Take a point">−</button><input class="n" type="number" inputmode="numeric" aria-label="Score"><button aria-label="Add a point">+</button>`;
+ const[a,m,s,p]=d.children;a.value=t.n;s.value=t.s;s.onfocus=()=>s.select();s.oninput=()=>{t.s=+s.value||0;save()};a.oninput=()=>{t.n=a.value;save()};
+ const ch=n=>{t.s+=n;s.value=t.s;save()};m.onclick=()=>ch(-1);p.onclick=()=>ch(1);return d}));save()}
+const move=n=>{const l=R[S.r].i.length+(R[S.r].k==='dare'?0:1);stop();S.i+=n;if(S.i<0)S.i=0;scrollTo(0,0);if(S.i>=l){if(!S.done.includes(S.r))S.done.push(S.r);S.r=-1;S.i=0;scrollTo(0,0)}draw();label();cue()};
+$('rounds').onclick=e=>{const b=e.target.closest('button');if(b){S.r=+b.dataset.r;S.i=0;draw();label();cue();scrollTo(0,0)}};
+$('from').oninput=()=>{S.start[vid()]=Math.max(0,+$('from').value||0);save()};
+$('back').onclick=()=>{stop();S.r=-1;draw()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('go').onclick=()=>{if(raf){stop();raf=0;return}const r=R[S.r],x=r.i[S.i];if(r.k==='tune')tune(x[3],x[4],x[5]);else if(r.k==='real'){if(!ready){$('msg').textContent='Still loading the player. Try again in a moment.';return}$('msg').textContent='';want=true;$('go').textContent='Loading...';pl.loadVideoById({videoId:vid(),startSeconds:from()})}else count(30,beep)};
+$('add').onclick=()=>{if(S.teams.length<8){S.teams.push({n:'Team '+(S.teams.length+1),s:0});teams()}};
+$('del').onclick=()=>{if(S.teams.length>1){S.teams.pop();teams()}};
+let arm=0;$('zero').onclick=()=>{if(!arm){arm=1;$('zero').textContent='Tap again to reset';setTimeout(()=>{arm=0;$('zero').textContent='Reset scores'},2500)}else{S.teams.forEach(t=>t.s=0);S.done=[];teams();draw()}};
+addEventListener('keydown',e=>{if(S.r<0||/INPUT|BUTTON|A/.test(e.target.tagName)&&e.key===' '||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft'&&S.i)move(-1);});
+const start=d=>{let o=d&&d.teams?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(K))}catch(e){}if(o&&o.teams)S=Object.assign(S,o);teams();draw();label();cue()};
+start();
+}
+</script></body></html>
